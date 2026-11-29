@@ -2,17 +2,13 @@
   <div class="flex items-start justify-between gap-4 flex-wrap">
     <div>
       <h2 class="text-2xl font-extrabold text-gray-900 dark:text-white">打卡紀錄</h2>
-      <p class="text-gray-500 dark:text-gray-400 mt-1">當天所有刷卡紀錄，含打卡機回報的教室</p>
+      <p class="text-gray-500 dark:text-gray-400 mt-1">選日期 → 教室 → 課程 → 學生，點學生看當天所有打卡</p>
     </div>
-    <div class="flex items-center gap-2">
-      <input type="date" [ngModel]="punchDate()" (ngModelChange)="punchDate.set($event); load()"
-        class="px-3 py-2.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-primary/40"/>
-      <button (click)="load()"
-        class="px-4 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 font-bold rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center gap-2 shrink-0">
-        <span class="material-symbols-outlined">refresh</span>
-        重新整理
-      </button>
-    </div>
+    <button (click)="load()"
+      class="px-4 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 font-bold rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center gap-2 shrink-0">
+      <span class="material-symbols-outlined">refresh</span>
+      重新整理
+    </button>
   </div>
 
   @if (error()) {
@@ -22,55 +18,138 @@
     </div>
   }
 
+  <!-- 月曆 -->
+  <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4">
+    <div class="flex items-center justify-between mb-3">
+      <button (click)="changeMonth(-1)" type="button"
+        class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500">
+        <span class="material-symbols-outlined">chevron_left</span>
+      </button>
+      <p class="font-extrabold text-gray-900 dark:text-white">{{ viewYear() }} 年 {{ viewMonth() }} 月</p>
+      <button (click)="changeMonth(1)" type="button"
+        class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500">
+        <span class="material-symbols-outlined">chevron_right</span>
+      </button>
+    </div>
+    <div class="grid grid-cols-7 gap-1">
+      @for (w of weekdays; track w) {
+        <span class="text-center text-xs font-bold text-gray-400 py-1">{{ w }}</span>
+      }
+      @for (cell of monthCells(); track $index) {
+        @if (cell.date) {
+          <button (click)="pickDate(cell.date)" type="button"
+            class="aspect-square rounded-lg text-sm font-bold transition-colors"
+            [class]="isSelected(cell.date)
+              ? 'bg-primary text-white'
+              : (isToday(cell.date)
+                ? 'bg-primary/10 text-primary border border-primary/40'
+                : 'text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700')">
+            {{ cell.day }}
+          </button>
+        } @else {
+          <span></span>
+        }
+      }
+    </div>
+    <p class="mt-3 text-xs text-gray-500 text-center">查詢日期：{{ selectedDate() }}</p>
+  </div>
+
+  <!-- 統計 -->
   <div class="grid grid-cols-3 gap-3">
     <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-3">
-      <p class="text-xs font-bold text-gray-500">打卡筆數</p>
-      <p class="text-2xl font-extrabold text-gray-900 dark:text-white">{{ events().length }}</p>
+      <p class="text-xs font-bold text-gray-500">教室</p>
+      <p class="text-2xl font-extrabold text-gray-900 dark:text-white">{{ overview().length }}</p>
     </div>
     <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-3">
-      <p class="text-xs font-bold text-gray-500">學生人數</p>
+      <p class="text-xs font-bold text-gray-500">課程</p>
+      <p class="text-2xl font-extrabold text-gray-900 dark:text-white">{{ courseCount() }}</p>
+    </div>
+    <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-3">
+      <p class="text-xs font-bold text-gray-500">學生</p>
       <p class="text-2xl font-extrabold text-gray-900 dark:text-white">{{ studentCount() }}</p>
-    </div>
-    <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-3">
-      <p class="text-xs font-bold text-gray-500">教室數</p>
-      <p class="text-2xl font-extrabold text-gray-900 dark:text-white">{{ classroomCount() }}</p>
     </div>
   </div>
 
-  <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-    <div class="overflow-x-auto">
-      <table class="w-full text-sm border-collapse">
-        <thead>
-          <tr class="bg-gray-50 dark:bg-gray-700/50">
-            <th class="px-3 py-2 text-xs font-bold text-gray-500 text-left whitespace-nowrap border-b border-gray-200 dark:border-gray-600">時間</th>
-            <th class="px-3 py-2 text-xs font-bold text-gray-500 text-left whitespace-nowrap border-b border-gray-200 dark:border-gray-600">學生</th>
-            <th class="px-3 py-2 text-xs font-bold text-gray-500 text-left whitespace-nowrap border-b border-gray-200 dark:border-gray-600">教室</th>
-            <th class="px-3 py-2 text-xs font-bold text-gray-500 text-left whitespace-nowrap border-b border-gray-200 dark:border-gray-600">事件</th>
-            <th class="px-3 py-2 text-xs font-bold text-gray-500 text-left whitespace-nowrap border-b border-gray-200 dark:border-gray-600">卡號</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (e of events(); track e.id) {
-            <tr class="border-b border-gray-100 dark:border-gray-700">
-              <td class="px-3 py-2 font-bold text-gray-800 dark:text-gray-200 whitespace-nowrap">{{ timeOf(e.occurred_at) }}</td>
-              <td class="px-3 py-2 font-bold text-gray-800 dark:text-gray-200">
-                {{ e.student_name || '未知卡號' }}
-              </td>
-              <td class="px-3 py-2 text-gray-600 dark:text-gray-300">
-                {{ e.classroom || '—' }}
-              </td>
-              <td class="px-3 py-2 text-xs text-gray-500">{{ eventLabel(e.event_code) }}</td>
-              <td class="px-3 py-2 text-xs text-gray-400">{{ e.card_number || '—' }}</td>
-            </tr>
-          } @empty {
-            <tr>
-              <td colspan="5" class="px-3 py-10 text-center text-sm text-gray-400">
-                @if (loading()) { 載入中... } @else { 這天沒有打卡紀錄 }
-              </td>
-            </tr>
+  <!-- 教室 → 課程 → 學生 -->
+  @for (room of overview(); track room.classroom) {
+    <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
+      <button (click)="toggleClassroom(room.classroom)" type="button"
+        class="w-full flex items-center justify-between px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/50">
+        <span class="flex items-center gap-2 font-extrabold text-gray-900 dark:text-white">
+          <span class="material-symbols-outlined text-primary">meeting_room</span>
+          {{ room.classroom }}
+        </span>
+        <span class="flex items-center gap-2 text-xs font-bold text-gray-500">
+          {{ room.courses.length }} 堂課
+          <span class="material-symbols-outlined">{{ openClassroom() === room.classroom ? 'expand_less' : 'expand_more' }}</span>
+        </span>
+      </button>
+
+      @if (openClassroom() === room.classroom) {
+        <div class="border-t border-gray-100 dark:border-gray-700">
+          @for (course of room.courses; track course.course_id) {
+            <div class="border-b border-gray-100 dark:border-gray-700 last:border-b-0">
+              <button (click)="toggleCourse(course.course_id)" type="button"
+                class="w-full flex items-center justify-between px-4 py-3 pl-10 hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                <span class="text-left">
+                  <p class="font-bold text-gray-900 dark:text-white">{{ course.course_name }}</p>
+                  <p class="text-xs text-gray-500">
+                    {{ course.start_time || '-' }}–{{ course.end_time || '-' }} · {{ course.students.length }} 人
+                  </p>
+                </span>
+                <span class="material-symbols-outlined text-gray-400">{{ openCourse() === course.course_id ? 'expand_less' : 'expand_more' }}</span>
+              </button>
+
+              @if (openCourse() === course.course_id) {
+                <div class="px-4 pb-3 pl-10 space-y-1">
+                  @for (s of course.students; track s.student_id) {
+                    <div>
+                      <button (click)="toggleStudent(s.student_id)" type="button"
+                        class="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-gray-50 dark:bg-gray-700/40 hover:bg-gray-100 dark:hover:bg-gray-700">
+                        <span class="text-sm font-bold text-gray-800 dark:text-gray-200">{{ s.student_name }}</span>
+                        <span class="text-xs font-bold"
+                          [class]="s.punch_count > 0 ? 'text-primary' : 'text-gray-400'">
+                          @if (s.punch_count > 0) {
+                            {{ s.first_punch }}–{{ s.last_punch }}（{{ s.punch_count }} 筆）
+                          } @else {
+                            未打卡
+                          }
+                        </span>
+                      </button>
+
+                      @if (openStudent() === s.student_id) {
+                        <div class="mt-1 ml-3 pl-3 border-l-2 border-primary/30 space-y-1 py-1">
+                          @if (punchLoading()) {
+                            <p class="text-xs text-gray-400">載入中...</p>
+                          } @else if (punches().length === 0) {
+                            <p class="text-xs text-gray-400">這天沒有打卡紀錄</p>
+                          } @else {
+                            @for (p of punches(); track p.id) {
+                              <div class="flex items-center justify-between text-xs px-2 py-1 rounded bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
+                                <span class="font-extrabold text-gray-800 dark:text-gray-200">{{ timeOf(p.occurred_at) }}</span>
+                                <span class="font-bold text-gray-500">{{ p.classroom || '未回報教室' }}</span>
+                                <span class="text-gray-400">{{ eventLabel(p.event_code) }}</span>
+                              </div>
+                            }
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </div>
           }
-        </tbody>
-      </table>
+        </div>
+      }
     </div>
-  </div>
+  } @empty {
+    <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-10 text-center text-sm text-gray-400">
+      @if (loading()) {
+        載入中...
+      } @else {
+        這天沒有排課（課程管理裡沒有對應星期的課程）
+      }
+    </div>
+  }
 </div>
