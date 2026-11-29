@@ -1,13 +1,11 @@
 import { Component, signal, OnInit, OnDestroy, ElementRef, AfterViewInit } from '@angular/core';
 import { RouterLink, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth.service';
 import { StudentContextService } from '../../services/student-context.service';
 import { StudentSwitcher } from '../student-switcher/student-switcher';
 import { lastValueFrom } from 'rxjs';
-import { apiErrorMessage } from '../../utils/api-error';
 import Chart from 'chart.js/auto';
 
 interface StudentData {
@@ -99,7 +97,7 @@ const AVATAR_COLORS = [
 
 @Component({
   selector: 'app-student-profile',
-  imports: [RouterLink, CommonModule, FormsModule, StudentSwitcher],
+  imports: [RouterLink, CommonModule, StudentSwitcher],
   templateUrl: './student-profile.html',
   styleUrl: './student-profile.scss',
 })
@@ -115,17 +113,6 @@ export class StudentProfile implements OnInit, AfterViewInit, OnDestroy {
   homework = signal<HomeworkSummary[]>([]);
   announcements = signal<Announcement[]>([]);
   scoreHistory = signal<CourseScoreHistory[]>([]);
-  showAddChild = signal(false);
-  childSaving = signal(false);
-  childError = signal('');
-  childForm = {
-    student_name: '',
-    gender: '男',
-    birth_date: '',
-    school: '',
-    grade: '',
-    class_name: '',
-  };
   private charts: Chart[] = [];
   private unsub: (() => void) | null = null;
 
@@ -316,35 +303,6 @@ export class StudentProfile implements OnInit, AfterViewInit, OnDestroy {
     } finally {
       this.uploadingAvatar.set(false);
       input.value = '';
-    }
-  }
-
-  get canAddChild(): boolean {
-    return !this.auth.isStudentAccount;
-  }
-
-  async submitChild() {
-    this.childError.set('');
-    if (!this.childForm.student_name || !this.childForm.birth_date || !this.childForm.school || !this.childForm.grade) {
-      this.childError.set('姓名、生日、學校、年級為必填');
-      return;
-    }
-    this.childSaving.set(true);
-    try {
-      const created = await lastValueFrom(
-        this.api.post<StudentData>('/student/children', {
-          ...this.childForm,
-          class_name: this.childForm.class_name || null,
-        })
-      );
-      await this.ctx.reloadStudents();
-      this.showAddChild.set(false);
-      this.childForm = { student_name: '', gender: '男', birth_date: '', school: '', grade: '', class_name: '' };
-      this.ctx.select(created.id);
-    } catch (e) {
-      this.childError.set(apiErrorMessage(e, '新增小孩失敗'));
-    } finally {
-      this.childSaving.set(false);
     }
   }
 

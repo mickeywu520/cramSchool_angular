@@ -210,13 +210,50 @@
             <section>
               <h3 class="font-extrabold text-[#101819] dark:text-white text-base md:text-lg mb-3">個人紀錄</h3>
               <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div class="p-3 rounded-xl border border-gray-100 dark:border-gray-700 text-center">
+                  <span class="material-symbols-outlined text-xl text-primary">score</span>
+                  <p class="text-xs text-gray-500 mt-1">考試分數</p>
+                  @if (examScores(entry).length > 0) {
+                    <div class="text-sm space-y-0.5">
+                      @for (s of examScores(entry); track $index) {
+                        <p class="font-bold">{{ s.label }}: {{ s.score }}</p>
+                      }
+                      <p class="font-bold text-primary">平均: {{ examAverage(entry) }}</p>
+                      @if (entry.class_average != null) {
+                        <p class="font-bold text-primary">全班平均: {{ entry.class_average }}</p>
+                      }
+                    </div>
+                  } @else {
+                    <p class="text-sm font-bold">-</p>
+                  }
+                </div>
+                <div class="p-3 rounded-xl border border-gray-100 dark:border-gray-700 text-center">
+                  <span class="material-symbols-outlined text-xl text-primary">trending_up</span>
+                  <p class="text-xs text-gray-500 mt-1">課程進度</p>
+                  <p class="text-sm font-bold whitespace-pre-line break-words">{{ entry.progress || '-' }}</p>
+                </div>
+                <div class="p-3 rounded-xl border border-gray-100 dark:border-gray-700 text-center">
+                  <span class="material-symbols-outlined text-xl text-primary">home_work</span>
+                  <p class="text-xs text-gray-500 mt-1">回家作業</p>
+                  <p class="text-sm font-bold whitespace-pre-line break-words">{{ entry.homework || '-' }}</p>
+                </div>
+                <div class="p-3 rounded-xl border border-gray-100 dark:border-gray-700 text-center">
+                  <span class="material-symbols-outlined text-xl text-primary">quiz</span>
+                  <p class="text-xs text-gray-500 mt-1">考試範圍</p>
+                  <p class="text-sm font-bold whitespace-pre-line break-words">{{ entry.exam_scope || '-' }}</p>
+                </div>
+                <div class="p-3 rounded-xl border border-gray-100 dark:border-gray-700 text-center">
+                  <span class="material-symbols-outlined text-xl text-primary">campaign</span>
+                  <p class="text-xs text-gray-500 mt-1">宣布事項</p>
+                  <p class="text-sm font-bold whitespace-pre-line break-words">{{ entry.announcements || '-' }}</p>
+                </div>
                 <div class="p-3 rounded-xl border border-gray-100 dark:border-gray-700 text-center"
                      [class.border-green-200]="entry.handout_status === '完成'">
                   <span class="material-symbols-outlined text-xl"
                         [class.text-green-500]="entry.handout_status === '完成'"
                         [class.text-amber-500]="entry.handout_status && entry.handout_status !== '完成'"
                         [class.text-gray-300]="!entry.handout_status">description</span>
-                  <p class="text-xs text-gray-500 mt-1">作業</p>
+                  <p class="text-xs text-gray-500 mt-1">作業狀態</p>
                   <p class="text-sm font-bold"
                      [class.text-green-600]="entry.handout_status === '完成'"
                      [class.text-amber-600]="entry.handout_status && entry.handout_status !== '完成'"
@@ -256,23 +293,6 @@
                     </p>
                   </div>
                 }
-                <div class="p-3 rounded-xl border border-gray-100 dark:border-gray-700 text-center">
-                  <span class="material-symbols-outlined text-xl text-primary">score</span>
-                  <p class="text-xs text-gray-500 mt-1">考試分數</p>
-                  @if (examScores(entry).length > 0) {
-                    <div class="text-sm space-y-0.5">
-                      @for (s of examScores(entry); track $index) {
-                        <p class="font-bold">{{ s.label }}: {{ s.score }}</p>
-                      }
-                      <p class="font-bold text-primary">平均: {{ examAverage(entry) }}</p>
-                      @if (entry.class_average != null) {
-                        <p class="font-bold text-primary">全班平均: {{ entry.class_average }}</p>
-                      }
-                    </div>
-                  } @else {
-                    <p class="text-sm font-bold">-</p>
-                  }
-                </div>
                 <div class="p-3 rounded-xl border border-gray-100 dark:border-gray-700 text-center"
                      [class.border-amber-200]="entry.tutoring_attendance">
                   <span class="material-symbols-outlined text-xl"

@@ -27,6 +27,10 @@ interface SessionEntry {
   class_exam_scope: string | null;
   class_exam_today: string | null;
   class_announcements: string | null;
+  progress: string | null;
+  homework: string | null;
+  exam_scope: string | null;
+  announcements: string | null;
   arrival_time: string | null;
   departure_time: string | null;
   handout_status: string | null;

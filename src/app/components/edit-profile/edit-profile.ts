@@ -84,6 +84,48 @@ export class EditProfile implements OnInit, OnDestroy {
     return this.auth.isStudentAccount;
   }
 
+  // ── 新增小孩（家長限定）──
+  showAddChild = signal(false);
+  childSaving = signal(false);
+  childError = signal('');
+  childForm = {
+    student_name: '',
+    gender: '男',
+    birth_date: '',
+    school: '',
+    grade: '',
+    class_name: '',
+  };
+
+  get canAddChild(): boolean {
+    return !this.isStudentAccount;
+  }
+
+  async submitChild() {
+    this.childError.set('');
+    if (!this.childForm.student_name || !this.childForm.birth_date || !this.childForm.school || !this.childForm.grade) {
+      this.childError.set('姓名、生日、學校、年級為必填');
+      return;
+    }
+    this.childSaving.set(true);
+    try {
+      const created = await lastValueFrom(
+        this.api.post<StudentData>('/student/children', {
+          ...this.childForm,
+          class_name: this.childForm.class_name || null,
+        })
+      );
+      await this.ctx.reloadStudents();
+      this.showAddChild.set(false);
+      this.childForm = { student_name: '', gender: '男', birth_date: '', school: '', grade: '', class_name: '' };
+      this.ctx.select(created.id);
+    } catch (e) {
+      this.childError.set(apiErrorMessage(e, '新增小孩失敗'));
+    } finally {
+      this.childSaving.set(false);
+    }
+  }
+
   constructor(
     private api: ApiService,
     private auth: AuthService,
