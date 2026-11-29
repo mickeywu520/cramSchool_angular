@@ -132,6 +132,18 @@
                               </div>
                             }
                           }
+                          <div class="mt-2 flex items-center gap-2 flex-wrap">
+                            <span class="text-[11px] text-gray-400">忘記打卡？</span>
+                            <input type="time" [ngModel]="manualTime()" (ngModelChange)="manualTime.set($event)"
+                              class="px-2 py-1 text-xs rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 dark:text-white focus:ring-1 focus:ring-primary focus:outline-none"/>
+                            <button (click)="submitManual(s.student_id, course.course_id)" [disabled]="manualSaving()" type="button"
+                              class="px-3 py-1 text-xs font-bold rounded-lg bg-primary text-white hover:bg-primary/90 active:scale-95 transition disabled:opacity-50">
+                              {{ manualSaving() ? '補登中...' : '補打卡' }}
+                            </button>
+                            @if (manualError()) {
+                              <span class="text-[11px] text-red-500">{{ manualError() }}</span>
+                            }
+                          </div>
                         </div>
                       }
                     </div>

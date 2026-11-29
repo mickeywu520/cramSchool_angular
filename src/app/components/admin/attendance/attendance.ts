@@ -41,6 +41,7 @@ const EVENT_CODE_LABEL: Record<string, string> = {
   M108: '人臉辨識',
   M03: '無效卡',
   M24: '開機',
+  MANUAL: '手動補登',
 };
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -70,6 +71,9 @@ export class AdminAttendance implements OnInit {
   openStudent = signal<number | null>(null);
   punches = signal<PunchEvent[]>([]);
   punchLoading = signal(false);
+  manualTime = signal('');
+  manualSaving = signal(false);
+  manualError = signal('');
 
   constructor(private api: ApiService) {}
 
@@ -78,12 +82,16 @@ export class AdminAttendance implements OnInit {
   }
 
   load() {
-    this.loading.set(true);
-    this.error.set('');
     this.openBranch.set(null);
     this.openCourse.set(null);
     this.openStudent.set(null);
     this.punches.set([]);
+    this.fetchOverview();
+  }
+
+  private fetchOverview() {
+    this.loading.set(true);
+    this.error.set('');
     this.api
       .get<BranchGroup[]>('/attendance/overview', { punch_date: this.selectedDate() })
       .subscribe({
@@ -158,6 +166,12 @@ export class AdminAttendance implements OnInit {
       return;
     }
     this.openStudent.set(studentId);
+    this.manualError.set('');
+    this.manualTime.set(new Date().toTimeString().slice(0, 5));
+    this.fetchPunches(studentId);
+  }
+
+  private fetchPunches(studentId: number) {
     this.punches.set([]);
     this.punchLoading.set(true);
     this.api
@@ -173,6 +187,31 @@ export class AdminAttendance implements OnInit {
         error: (e) => {
           this.error.set(apiErrorMessage(e, '無法載入該學生的打卡紀錄'));
           this.punchLoading.set(false);
+        },
+      });
+  }
+
+  /** 老師手動補打卡：預設現在時間，可改成實際到班時間 */
+  submitManual(studentId: number, courseId: number) {
+    if (this.manualSaving()) return;
+    this.manualError.set('');
+    this.manualSaving.set(true);
+    this.api
+      .post('/attendance/manual', {
+        student_id: studentId,
+        punch_date: this.selectedDate(),
+        punch_time: this.manualTime(),
+        course_id: courseId,
+      })
+      .subscribe({
+        next: () => {
+          this.manualSaving.set(false);
+          this.fetchOverview();
+          this.fetchPunches(studentId);
+        },
+        error: (e) => {
+          this.manualError.set(apiErrorMessage(e, '補打卡失敗'));
+          this.manualSaving.set(false);
         },
       });
   }
