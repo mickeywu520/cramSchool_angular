@@ -26,8 +26,8 @@ interface CourseGroup {
   students: StudentPunch[];
 }
 
-interface ClassroomGroup {
-  classroom: string;
+interface BranchGroup {
+  branch: string;
   courses: CourseGroup[];
 }
 
@@ -61,11 +61,11 @@ export class AdminAttendance implements OnInit {
   viewYear = signal(new Date().getFullYear());
   viewMonth = signal(new Date().getMonth() + 1);
 
-  overview = signal<ClassroomGroup[]>([]);
+  overview = signal<BranchGroup[]>([]);
   loading = signal(false);
   error = signal('');
 
-  openClassroom = signal<string | null>(null);
+  openBranch = signal<string | null>(null);
   openCourse = signal<number | null>(null);
   openStudent = signal<number | null>(null);
   punches = signal<PunchEvent[]>([]);
@@ -80,12 +80,12 @@ export class AdminAttendance implements OnInit {
   load() {
     this.loading.set(true);
     this.error.set('');
-    this.openClassroom.set(null);
+    this.openBranch.set(null);
     this.openCourse.set(null);
     this.openStudent.set(null);
     this.punches.set([]);
     this.api
-      .get<ClassroomGroup[]>('/attendance/overview', { punch_date: this.selectedDate() })
+      .get<BranchGroup[]>('/attendance/overview', { punch_date: this.selectedDate() })
       .subscribe({
         next: (groups) => {
           this.overview.set(groups);
@@ -136,9 +136,9 @@ export class AdminAttendance implements OnInit {
 
   // ── 教室 → 課程 → 學生 ──
 
-  toggleClassroom(name: string) {
-    const open = this.openClassroom() !== name;
-    this.openClassroom.set(open ? name : null);
+  toggleBranch(name: string) {
+    const open = this.openBranch() !== name;
+    this.openBranch.set(open ? name : null);
     this.openCourse.set(null);
     this.openStudent.set(null);
     this.punches.set([]);
