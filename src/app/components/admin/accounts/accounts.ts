@@ -1,7 +1,8 @@
-import { Component, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { ApiService } from '../../../services/api.service';
+import { DialogService } from '../../../services/dialog.service';
 import { lastValueFrom } from 'rxjs';
 
 interface AccountStudent {
@@ -35,7 +36,7 @@ export class AdminAccounts implements OnInit {
   accounts = signal<AccountItem[]>([]);
   loading = signal(false);
   error = signal('');
-  success = signal('');
+  private readonly dialog = inject(DialogService);
 
   search = signal('');
   accountType = signal<'' | 'parent' | 'student'>('');
@@ -57,7 +58,6 @@ export class AdminAccounts implements OnInit {
   async loadAccounts() {
     this.loading.set(true);
     this.error.set('');
-    this.success.set('');
     try {
       const params: Record<string, any> = {};
       if (this.search().trim()) params['search'] = this.search().trim();
@@ -104,12 +104,11 @@ export class AdminAccounts implements OnInit {
 
     this.deleting.set(true);
     this.error.set('');
-    this.success.set('');
     try {
       const res: any = await lastValueFrom(
         this.api.delete(`/admin/accounts/${account.id}`)
       );
-      this.success.set(res.message || '帳號已刪除');
+      this.dialog.success(res.message || '帳號已刪除');
       await this.loadAccounts();
     } catch (err: any) {
       const detail = err.error?.error;

@@ -1,6 +1,7 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../services/api.service';
+import { DialogService } from '../../../services/dialog.service';
 import { PendingLeaveService } from '../../../services/pending-leave.service';
 import { apiErrorMessage, apiErrorStatus } from '../../../utils/api-error';
 
@@ -46,7 +47,7 @@ export class AdminLeaves implements OnInit {
   loading = signal(false);
   filter = signal<Filter>('pending');
   errorMsg = signal('');
-  successMsg = signal('');
+  private readonly dialog = inject(DialogService);
 
   // 排補課 Modal
   makeupOpen = signal(false);
@@ -156,13 +157,12 @@ export class AdminLeaves implements OnInit {
       return;
     }
     this.errorMsg.set('');
-    this.successMsg.set('');
     this.fullSlotRow.set(null);
     this.api.post<{ message?: string }>(`/leave/applications/${row.id}/review`, { status }).subscribe({
       next: (res) => {
         // 就地更新，保留在清單上
         this.leaves.update((list) => list.map((l) => (l.id === row.id ? { ...l, status } : l)));
-        this.successMsg.set(res?.message || `已核准 ${row.student_name || ''} 的請假申請`);
+        this.dialog.success(res?.message || `已核准 ${row.student_name || ''} 的請假申請`);
         // 側邊欄紅點即時更新
         this.pendingLeaves.refresh();
         this.filter.set('approved');
@@ -227,7 +227,7 @@ export class AdminLeaves implements OnInit {
           this.leaves.update((list) =>
             list.map((l) => (l.id === target.id ? { ...l, status: 'rejected', review_note: reason } : l)),
           );
-          this.successMsg.set(res?.message || `已駁回 ${target.student_name || ''} 的請假申請`);
+          this.dialog.success(res?.message || `已駁回 ${target.student_name || ''} 的請假申請`);
           this.pendingLeaves.refresh();
           this.fullSlotRow.set(null);
           this.closeReject();
@@ -292,7 +292,7 @@ export class AdminLeaves implements OnInit {
       .subscribe({
         next: () => {
           this.makeupSaving.set(false);
-          this.successMsg.set(`已為 ${target.student_name || '學生'} 安排補課`);
+          this.dialog.success(`已為 ${target.student_name || '學生'} 安排補課`);
           this.closeMakeup();
         },
         error: (e) => {

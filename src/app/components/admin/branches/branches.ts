@@ -1,6 +1,7 @@
-import { Component, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../services/api.service';
+import { DialogService } from '../../../services/dialog.service';
 import { apiErrorMessage } from '../../../utils/api-error';
 import { lastValueFrom } from 'rxjs';
 
@@ -23,7 +24,7 @@ export class AdminBranches implements OnInit {
   loading = signal(false);
   submitting = signal(false);
   error = signal('');
-  success = signal('');
+  private readonly dialog = inject(DialogService);
 
   showModal = signal(false);
   editMode = signal(false);
@@ -65,18 +66,17 @@ export class AdminBranches implements OnInit {
     if (!this.form.name) return;
     this.submitting.set(true);
     this.error.set('');
-    this.success.set('');
     try {
       if (this.editMode()) {
         await lastValueFrom(
           this.api.put(`/admin/branches/${this.form.id}`, this.form)
         );
-        this.success.set('分校已更新');
+        this.dialog.success('分校已更新');
       } else {
         await lastValueFrom(
           this.api.post('/admin/branches', this.form)
         );
-        this.success.set('分校已建立');
+        this.dialog.success('分校已建立');
       }
       this.showModal.set(false);
       this.loadBranches();
@@ -93,7 +93,7 @@ export class AdminBranches implements OnInit {
       await lastValueFrom(
         this.api.delete(`/admin/branches/${branch.id}`)
       );
-      this.success.set('分校已刪除');
+      this.dialog.success('分校已刪除');
       this.loadBranches();
     } catch (err: any) {
       this.error.set(apiErrorMessage(err, '刪除失敗'));

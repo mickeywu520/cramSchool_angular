@@ -1,6 +1,7 @@
-import { Component, OnInit, computed, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../services/api.service';
+import { DialogService } from '../../../services/dialog.service';
 import { apiErrorMessage } from '../../../utils/api-error';
 
 interface RoomSlot {
@@ -58,7 +59,7 @@ export class AdminMakeupRooms implements OnInit {
   branches = signal<Branch[]>([]);
   loading = signal(false);
   errorMsg = signal('');
-  successMsg = signal('');
+  private readonly dialog = inject(DialogService);
 
   /** 分校篩選（null = 全部） */
   branchFilter = signal<number | null>(null);
@@ -223,7 +224,7 @@ export class AdminMakeupRooms implements OnInit {
     request.subscribe({
       next: () => {
         this.roomSaving.set(false);
-        this.successMsg.set(this.roomEditMode() ? '教室已更新' : '教室已建立');
+        this.dialog.success(this.roomEditMode() ? '教室已更新' : '教室已建立');
         this.closeRoom();
         this.load();
       },
@@ -240,7 +241,7 @@ export class AdminMakeupRooms implements OnInit {
       .put<MakeupRoom>(`/admin/makeup-rooms/${room.id}`, { is_active: !room.is_active })
       .subscribe({
         next: () => {
-          this.successMsg.set(room.is_active ? '教室已停用' : '教室已啟用');
+          this.dialog.success(room.is_active ? '教室已停用' : '教室已啟用');
           this.load();
         },
         error: (e) => this.errorMsg.set(apiErrorMessage(e, '切換失敗')),
@@ -254,7 +255,7 @@ export class AdminMakeupRooms implements OnInit {
     this.errorMsg.set('');
     this.api.delete<{ message?: string }>(`/admin/makeup-rooms/${room.id}`).subscribe({
       next: (res) => {
-        this.successMsg.set(res?.message || '教室已刪除');
+        this.dialog.success(res?.message || '教室已刪除');
         this.load();
       },
       error: (e) => this.errorMsg.set(apiErrorMessage(e, '刪除失敗')),
@@ -319,7 +320,7 @@ export class AdminMakeupRooms implements OnInit {
     request.subscribe({
       next: () => {
         this.slotSaving.set(false);
-        this.successMsg.set(this.slotEditMode() ? '時段已更新' : '時段已新增');
+        this.dialog.success(this.slotEditMode() ? '時段已更新' : '時段已新增');
         this.closeSlot();
         this.load();
       },
@@ -339,7 +340,7 @@ export class AdminMakeupRooms implements OnInit {
       .delete<{ message?: string }>(`/admin/makeup-rooms/${room.id}/slots/${slot.id}`)
       .subscribe({
         next: (res) => {
-          this.successMsg.set(res?.message || '時段已刪除');
+          this.dialog.success(res?.message || '時段已刪除');
           this.load();
         },
         error: (e) => this.errorMsg.set(apiErrorMessage(e, '刪除時段失敗')),

@@ -1,6 +1,7 @@
-import { Component, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../services/api.service';
+import { DialogService } from '../../../services/dialog.service';
 import { apiErrorMessage } from '../../../utils/api-error';
 import { lastValueFrom } from 'rxjs';
 
@@ -22,7 +23,7 @@ export class AdminUsers implements OnInit {
   users = signal<AdminUser[]>([]);
   loading = signal(false);
   error = signal('');
-  success = signal('');
+  private readonly dialog = inject(DialogService);
 
   showForm = signal(false);
   isNew = signal(false);
@@ -90,7 +91,7 @@ export class AdminUsers implements OnInit {
             role: this.formRole(),
           })
         );
-        this.success.set('帳號新增成功');
+        this.dialog.success('帳號新增成功');
         this.closeForm();
         await this.loadUsers();
       } catch (err: any) {
@@ -107,7 +108,7 @@ export class AdminUsers implements OnInit {
         await lastValueFrom(
           this.api.put(`/admin/users/${editing.id}`, body)
         );
-        this.success.set('帳號更新成功');
+        this.dialog.success('帳號更新成功');
         this.closeForm();
         await this.loadUsers();
       } catch (err: any) {
@@ -122,7 +123,7 @@ export class AdminUsers implements OnInit {
       await lastValueFrom(
         this.api.delete(`/admin/users/${user.id}`)
       );
-      this.success.set('帳號已刪除');
+      this.dialog.success('帳號已刪除');
       await this.loadUsers();
     } catch (err: any) {
       this.error.set(apiErrorMessage(err, '刪除失敗'));
@@ -136,7 +137,7 @@ export class AdminUsers implements OnInit {
       await lastValueFrom(
         this.api.put(`/admin/users/${user.id}/reset-password`, { password })
       );
-      this.success.set('密碼已重設');
+      this.dialog.success('密碼已重設');
     } catch (err: any) {
       this.error.set(apiErrorMessage(err, '密碼重設失敗'));
     }

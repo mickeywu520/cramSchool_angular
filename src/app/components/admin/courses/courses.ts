@@ -1,7 +1,8 @@
-import { Component, signal, OnInit, HostListener } from '@angular/core';
+import { Component, inject, signal, OnInit, HostListener } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { ApiService } from '../../../services/api.service';
+import { DialogService } from '../../../services/dialog.service';
 import { apiErrorMessage } from '../../../utils/api-error';
 import { lastValueFrom } from 'rxjs';
 
@@ -81,7 +82,7 @@ export class AdminCourses implements OnInit {
   loading = signal(false);
   submitting = signal(false);
   error = signal('');
-  success = signal('');
+  private readonly dialog = inject(DialogService);
 
   // Filters
   filterCategory = signal('');
@@ -281,7 +282,7 @@ export class AdminCourses implements OnInit {
       await lastValueFrom(
         this.api.post('/admin/courses/batch-toggle', { course_ids: ids, is_teaching: isTeaching })
       );
-      this.success.set(`已${isTeaching ? '開課' : '停課'} ${ids.length} 門課程`);
+      this.dialog.success(`已${isTeaching ? '開課' : '停課'} ${ids.length} 門課程`);
       this.selectedIds.set([]);
       this.loadCourses();
     } catch (err: any) {
@@ -358,7 +359,6 @@ export class AdminCourses implements OnInit {
   async save() {
     this.submitting.set(true);
     this.error.set('');
-    this.success.set('');
     try {
       const payload = {
         ...this.form,
@@ -371,12 +371,12 @@ export class AdminCourses implements OnInit {
         await lastValueFrom(
           this.api.put(`/admin/courses/${this.form.id}`, payload)
         );
-        this.success.set('課程已更新');
+        this.dialog.success('課程已更新');
       } else {
         await lastValueFrom(
           this.api.post('/admin/courses', payload)
         );
-        this.success.set('課程已建立');
+        this.dialog.success('課程已建立');
       }
       this.showModal.set(false);
       this.loadCourses();
@@ -418,7 +418,7 @@ export class AdminCourses implements OnInit {
       );
       this.deleteTarget.set(null);
       this.deleteStudents.set([]);
-      this.success.set('課程已刪除');
+      this.dialog.success('課程已刪除');
       this.loadCourses();
     } catch (err: any) {
       this.error.set(apiErrorMessage(err, '刪除失敗'));

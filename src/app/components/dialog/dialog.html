@@ -1,0 +1,22 @@
+@if (dialog.dialog(); as d) {
+  <div class="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+       (click)="dialog.close()" role="presentation">
+    <div class="bg-white dark:bg-card-dark rounded-2xl w-full max-w-sm p-6 shadow-2xl border border-gray-100 dark:border-gray-700"
+         (click)="$event.stopPropagation()" role="dialog" aria-modal="true" [attr.aria-label]="d.title">
+      <div class="flex items-center gap-3 mb-3">
+        <span class="material-symbols-outlined text-3xl"
+              [class]="d.type === 'success' ? 'text-green-500' : (d.type === 'error' ? 'text-red-500' : 'text-primary')">
+          {{ d.type === 'success' ? 'check_circle' : (d.type === 'error' ? 'error' : 'info') }}
+        </span>
+        <h3 class="text-lg font-extrabold text-gray-900 dark:text-white">{{ d.title }}</h3>
+      </div>
+      <p class="text-sm text-gray-600 dark:text-gray-300 whitespace-pre-line">{{ d.message }}</p>
+      <div class="flex justify-end mt-6">
+        <button (click)="dialog.close()" type="button"
+          class="bg-primary hover:bg-primary/90 active:scale-95 text-white font-bold px-6 py-2 rounded-lg text-sm transition">
+          確定
+        </button>
+      </div>
+    </div>
+  </div>
+}

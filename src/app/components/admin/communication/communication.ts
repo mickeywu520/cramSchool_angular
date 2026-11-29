@@ -1,7 +1,8 @@
-import { Component, signal, computed, OnInit, OnDestroy } from '@angular/core';
+import { Component, inject, signal, computed, OnInit, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { ApiService } from '../../../services/api.service';
+import { DialogService } from '../../../services/dialog.service';
 import { apiErrorMessage } from '../../../utils/api-error';
 import { lastValueFrom } from 'rxjs';
 
@@ -142,7 +143,7 @@ export class AdminCommunication implements OnInit, OnDestroy {
 
   saving = signal(false);
   loading = signal(false);
-  success = signal('');
+  private readonly dialog = inject(DialogService);
   error = signal('');
 
   /** 目前選擇的上課日期若不在該課程的排課日或課程期間內，回傳提示文字（否則空字串）。 */
@@ -274,7 +275,6 @@ export class AdminCommunication implements OnInit, OnDestroy {
     this.examColumns.set([]);
     this.students.set([]);
     this.error.set('');
-    this.success.set('');
 
     await this.tryLoadExistingSession();
     this.viewMode.set('editor');
@@ -460,7 +460,6 @@ export class AdminCommunication implements OnInit, OnDestroy {
     this.selectedCourse.set(null);
     this.sessionId = null;
     this.error.set('');
-    this.success.set('');
   }
 
   recalcTutoring() {
@@ -588,7 +587,6 @@ export class AdminCommunication implements OnInit, OnDestroy {
       return;
     }
     this.error.set('');
-    this.success.set('');
     this.saving.set(true);
 
     try {
@@ -604,7 +602,7 @@ export class AdminCommunication implements OnInit, OnDestroy {
         );
         this.sessionId = created.id;
       }
-      this.success.set('聯絡簿記錄已儲存！');
+      this.dialog.success('聯絡簿記錄已儲存！');
     } catch (err: any) {
       this.error.set(apiErrorMessage(err, '儲存失敗，請稍後再試'));
     } finally {
@@ -619,7 +617,7 @@ export class AdminCommunication implements OnInit, OnDestroy {
       await lastValueFrom(
         this.api.delete(`/admin/communication-sessions/${this.sessionId}`)
       );
-      this.success.set('已刪除');
+      this.dialog.success('已刪除');
       this.goBack();
     } catch {
       this.error.set('刪除失敗');

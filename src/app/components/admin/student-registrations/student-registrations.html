@@ -150,7 +150,7 @@
                   儲存
                 </button>
                 @if (detailSaved()) {
-                  <span [class.text-green-600]="detailSaved() === '已儲存'" [class.text-red-600]="detailSaved() !== '已儲存'" class="text-xs font-bold">
+                  <span class="text-xs font-bold text-red-600">
                     {{ detailSaved() }}
                   </span>
                 }

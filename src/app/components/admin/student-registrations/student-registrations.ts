@@ -1,7 +1,8 @@
-import { Component, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { ApiService } from '../../../services/api.service';
+import { DialogService } from '../../../services/dialog.service';
 import { apiErrorMessage } from '../../../utils/api-error';
 import { lastValueFrom } from 'rxjs';
 
@@ -61,6 +62,7 @@ export class AdminStudentRegistrations implements OnInit {
   editCardNumber = signal('');
   savingDetail = signal(false);
   detailSaved = signal('');
+  private readonly dialog = inject(DialogService);
 
   constructor(private api: ApiService) {}
 
@@ -149,7 +151,7 @@ export class AdminStudentRegistrations implements OnInit {
         list.map(x => (x.id === s.id ? { ...x, remark, card_number: cardNumber } : x))
       );
       this.selectedStudent.update(sel => sel ? { ...sel, remark, card_number: cardNumber } : sel);
-      this.detailSaved.set('已儲存');
+      this.dialog.success('已儲存');
     } catch (err: any) {
       this.detailSaved.set(apiErrorMessage(err, '儲存失敗'));
     } finally {

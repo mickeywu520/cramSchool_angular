@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { lastValueFrom } from 'rxjs';
@@ -6,6 +6,7 @@ import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth.service';
 import { StudentContextService } from '../../services/student-context.service';
 import { apiErrorMessage, apiErrorStatus } from '../../utils/api-error';
+import { DialogService } from '../../services/dialog.service';
 
 interface CourseSummary {
   id: number;
@@ -140,7 +141,7 @@ export class LeaveMakeup implements OnInit, OnDestroy {
   optionsLoading = signal(false);
 
   errorMsg = signal('');
-  successMsg = signal('');
+  private readonly dialog = inject(DialogService);
 
   /** 目前顯示的那一週（週一） */
   weekStart = signal<Date>(this.mondayOf(new Date()));
@@ -311,7 +312,6 @@ export class LeaveMakeup implements OnInit, OnDestroy {
     this.leaveDate = chip.date;
     this.clearMakeup();
     this.errorMsg.set('');
-    this.successMsg.set('');
     this.formOpen.set(true);
     void this.loadMakeupOptions();
 
@@ -496,7 +496,6 @@ export class LeaveMakeup implements OnInit, OnDestroy {
   closeForm() {
     this.formOpen.set(false);
     this.errorMsg.set('');
-    this.successMsg.set('');
     this.clearMakeup();
   }
 
@@ -507,7 +506,6 @@ export class LeaveMakeup implements OnInit, OnDestroy {
 
   async submit() {
     this.errorMsg.set('');
-    this.successMsg.set('');
 
     if (this.courseId === null) {
       this.errorMsg.set('請選擇要請假的課程');
@@ -545,7 +543,7 @@ export class LeaveMakeup implements OnInit, OnDestroy {
           requested_makeup_end: this.makeupEnd,
         }),
       );
-      this.successMsg.set('請假與補課申請已送出，等待老師一次核准');
+      this.dialog.success('請假與補課申請已送出，等待老師一次核准');
       this.reason = '';
       this.clearMakeup();
       this.formOpen.set(false);
@@ -571,10 +569,9 @@ export class LeaveMakeup implements OnInit, OnDestroy {
       return;
     }
     this.errorMsg.set('');
-    this.successMsg.set('');
     try {
       await lastValueFrom(this.api.delete(`/leave/applications/${record.id}${this.qs}`));
-      this.successMsg.set('已取消請假申請');
+      this.dialog.success('已取消請假申請');
       await this.loadAll();
     } catch (e) {
       this.errorMsg.set(apiErrorMessage(e, '取消失敗，請稍後再試'));

@@ -1,4 +1,4 @@
-import { Component, signal, OnInit, OnDestroy } from '@angular/core';
+import { Component, signal, OnInit, OnDestroy, inject } from '@angular/core';
 import { RouterLink, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -9,6 +9,7 @@ import { StudentContextService } from '../../services/student-context.service';
 import { StudentSwitcher } from '../student-switcher/student-switcher';
 import { lastValueFrom } from 'rxjs';
 import { GRADE_OPTIONS } from '../../constants/grades';
+import { DialogService } from '../../services/dialog.service';
 
 interface StudentData {
   id: number;
@@ -48,7 +49,8 @@ export class EditProfile implements OnInit, OnDestroy {
   loading = signal(true);
   saving = signal(false);
   error = signal('');
-  success = signal('');
+
+  private readonly dialog = inject(DialogService);
 
   student = signal<StudentData | null>(null);
   private unsub: (() => void) | null = null;
@@ -191,7 +193,6 @@ export class EditProfile implements OnInit, OnDestroy {
 
   async save() {
     this.error.set('');
-    this.success.set('');
 
     if (!this.studentName() || !this.gender() || !this.school() || !this.grade() || !this.parentName() || !this.phone()) {
       this.error.set('請填寫所有必填欄位');
@@ -223,7 +224,7 @@ export class EditProfile implements OnInit, OnDestroy {
           interested_subjects: selectedSubjects,
         }, this.ctx.param)
       );
-      this.success.set('資料更新成功');
+      this.dialog.success('資料更新成功');
     } catch (err: any) {
       this.error.set(apiErrorMessage(err, '更新失敗，請稍後再試'));
     } finally {

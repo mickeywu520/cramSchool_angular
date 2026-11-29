@@ -1,7 +1,8 @@
-import { Component, signal, computed, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { ApiService } from '../../../services/api.service';
+import { DialogService } from '../../../services/dialog.service';
 import { apiErrorMessage } from '../../../utils/api-error';
 import { lastValueFrom } from 'rxjs';
 
@@ -47,7 +48,7 @@ export class AdminEnrollments implements OnInit {
   allStudents = signal<StudentInfo[]>([]);
   loading = signal(false);
   error = signal('');
-  success = signal('');
+  private readonly dialog = inject(DialogService);
 
   selectedCourseId = signal<number | null>(null);
   addStudentId = signal<number | null>(null);
@@ -174,7 +175,7 @@ export class AdminEnrollments implements OnInit {
           course_id: this.selectedCourseId(),
         })
       );
-      this.success.set(res.message || '選課成功');
+      this.dialog.success(res.message || '選課成功');
       this.addStudentId.set(null);
       this.studentSearch.set('');
       this.showStudentDropdown.set(false);
@@ -202,7 +203,7 @@ export class AdminEnrollments implements OnInit {
           course_id: this.selectedCourseId(),
         })
       );
-      this.success.set(res.message || `已加入 ${ids.length} 名學生`);
+      this.dialog.success(res.message || `已加入 ${ids.length} 名學生`);
       this.selectedAddIds.set([]);
       this.studentSearch.set('');
       await this.selectCourse(this.selectedCourseId()!);
@@ -241,7 +242,7 @@ export class AdminEnrollments implements OnInit {
           target_course_id: this.selectedCourseId(),
         })
       );
-      this.success.set(res.message || '複製完成');
+      this.dialog.success(res.message || '複製完成');
       this.copySourceCourseId.set(null);
       await this.selectCourse(this.selectedCourseId()!);
     } catch (err: any) {
@@ -257,7 +258,7 @@ export class AdminEnrollments implements OnInit {
       await lastValueFrom(
         this.api.delete(`/admin/enrollments/${enrollment.id}`)
       );
-      this.success.set('已取消選課');
+      this.dialog.success('已取消選課');
       await this.selectCourse(this.selectedCourseId()!);
     } catch (err: any) {
       this.error.set(apiErrorMessage(err, '操作失敗'));
@@ -310,7 +311,7 @@ export class AdminEnrollments implements OnInit {
       a.download = `全課程_學生名單_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-      this.success.set(`已匯出 ${courses.length} 門課、${rows.length} 筆選課`);
+      this.dialog.success(`已匯出 ${courses.length} 門課、${rows.length} 筆選課`);
     } catch (err: any) {
       this.error.set(apiErrorMessage(err, '匯出失敗'));
     } finally {
