@@ -22,7 +22,6 @@ export class Register {
   rememberAccount = signal(false);
 
   regUsername = signal('');
-  regEmail = signal('');
   regPassword = signal('');
   regConfirm = signal('');
   regError = signal('');
@@ -51,12 +50,11 @@ export class Register {
   goToRegisterDetails() {
     this.regError.set('');
     const username = this.regUsername().trim();
-    const email = this.regEmail().trim();
     const password = this.regPassword();
     const confirm = this.regConfirm();
 
-    if (!email || !password || !confirm) {
-      this.regError.set('請填寫所有欄位');
+    if (!password || !confirm) {
+      this.regError.set('請填寫密碼');
       return;
     }
     if (password.length < 6) {
@@ -69,7 +67,7 @@ export class Register {
     }
 
     this.router.navigate(['/register-details'], {
-      state: { username, email, password },
+      state: { username, password },
     });
   }
 

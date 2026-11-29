@@ -321,11 +321,15 @@
                 <p class="text-xs text-gray-500 mt-1">目前檢視：{{ student()?.student_name }}（可用上方切換器換小孩）</p>
               </div>
               @if (!showAddChild()) {
-                <button (click)="showAddChild.set(true)" type="button"
-                  class="shrink-0 bg-primary hover:bg-primary/90 text-white font-bold py-2 px-4 rounded-xl text-sm flex items-center gap-1">
-                  <span class="material-symbols-outlined text-lg">person_add</span>
-                  新增小孩
-                </button>
+                @if (canAddChild) {
+                  <button (click)="showAddChild.set(true)" type="button"
+                    class="shrink-0 bg-primary hover:bg-primary/90 text-white font-bold py-2 px-4 rounded-xl text-sm flex items-center gap-1">
+                    <span class="material-symbols-outlined text-lg">person_add</span>
+                    新增小孩
+                  </button>
+                } @else {
+                  <span class="shrink-0 text-xs font-bold text-gray-400">已達 3 位上限</span>
+                }
               }
             </div>
 
@@ -350,14 +354,24 @@
                     class="w-full mt-1 px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm dark:text-white focus:ring-2 focus:ring-primary focus:outline-none"/>
                 </div>
                 <div>
+                  <label class="text-xs font-bold text-gray-500">身分證字號 <span class="text-red-500">*</span></label>
+                  <input [(ngModel)]="childForm.id_number" name="child_id_number" maxlength="20"
+                    class="w-full mt-1 px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm dark:text-white focus:ring-2 focus:ring-primary focus:outline-none"/>
+                </div>
+                <div>
                   <label class="text-xs font-bold text-gray-500">學校 <span class="text-red-500">*</span></label>
                   <input [(ngModel)]="childForm.school" name="child_school" maxlength="100"
                     class="w-full mt-1 px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm dark:text-white focus:ring-2 focus:ring-primary focus:outline-none"/>
                 </div>
                 <div>
                   <label class="text-xs font-bold text-gray-500">年級 <span class="text-red-500">*</span></label>
-                  <input [(ngModel)]="childForm.grade" name="child_grade" maxlength="20"
-                    class="w-full mt-1 px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm dark:text-white focus:ring-2 focus:ring-primary focus:outline-none"/>
+                  <select [(ngModel)]="childForm.grade" name="child_grade"
+                    class="w-full mt-1 px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm dark:text-white focus:ring-2 focus:ring-primary focus:outline-none">
+                    <option disabled value="">請選擇年級</option>
+                    @for (g of childGradeOptions; track g) {
+                      <option [value]="g">{{ g }}</option>
+                    }
+                  </select>
                 </div>
                 <div>
                   <label class="text-xs font-bold text-gray-500">班級</label>

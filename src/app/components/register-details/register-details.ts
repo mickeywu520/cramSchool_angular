@@ -6,6 +6,7 @@ import { ApiService } from '../../services/api.service';
 import { apiErrorMessage } from '../../utils/api-error';
 import { AuthService } from '../../services/auth.service';
 import { lastValueFrom } from 'rxjs';
+import { GRADE_OPTIONS } from '../../constants/grades';
 
 interface StudentForm {
   studentName: string;
@@ -45,11 +46,7 @@ export class RegisterDetails implements OnInit {
 
   parentTitleOptions = ['爸爸', '媽媽', '爺爺', '奶奶', '其他'];
 
-  gradeOptions = [
-    '小一', '小二', '小三', '小四', '小五', '小六',
-    '國七', '國八', '國九',
-    '高一', '高二', '高三',
-  ];
+  gradeOptions = GRADE_OPTIONS;
 
   constructor(
     private router: Router,
@@ -70,12 +67,11 @@ export class RegisterDetails implements OnInit {
   }
 
   ngOnInit() {
-    const state = history.state as { email?: string; password?: string; username?: string };
-    if (!state?.email || !state?.password) {
+    const state = history.state as { password?: string; username?: string };
+    if (!state?.password) {
       this.router.navigate(['/register']);
       return;
     }
-    this.email = state.email;
     this.password = state.password;
     this.username = state.username ?? '';
   }
@@ -102,6 +98,11 @@ export class RegisterDetails implements OnInit {
   async submit() {
     this.error.set('');
 
+    const email = this.email.trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      this.error.set('請填寫有效的電子郵件');
+      return;
+    }
     if (!this.parentName() || !this.phone()) {
       this.error.set('請填寫家長姓名與聯絡電話');
       return;
@@ -130,7 +131,7 @@ export class RegisterDetails implements OnInit {
 
       await lastValueFrom(
         this.api.post('/auth/register', {
-          email: this.email,
+          email,
           username: this.username || null,
           password: this.password,
           parent_name: this.parentName(),
@@ -146,7 +147,7 @@ export class RegisterDetails implements OnInit {
 
       // Auto-login after successful registration
       await lastValueFrom(
-        this.auth.login(this.email, this.password)
+        this.auth.login(email, this.password)
       );
       this.router.navigate(['/student']);
     } catch (err: any) {
