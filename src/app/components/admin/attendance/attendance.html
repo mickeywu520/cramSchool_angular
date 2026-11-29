@@ -4,10 +4,10 @@
       <h2 class="text-2xl font-extrabold text-gray-900 dark:text-white">打卡紀錄</h2>
       <p class="text-gray-500 dark:text-gray-400 mt-1">選日期 → 分校 → 課程 → 學生，點學生看當天所有打卡</p>
     </div>
-    <button (click)="load()"
-      class="px-4 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 font-bold rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center gap-2 shrink-0">
-      <span class="material-symbols-outlined">refresh</span>
-      重新整理
+    <button (click)="load()" [disabled]="loading()"
+      class="px-4 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 font-bold rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 active:bg-primary active:text-white active:border-primary transition-colors disabled:opacity-60 flex items-center gap-2 shrink-0">
+      <span class="material-symbols-outlined" [class.animate-spin]="loading()">refresh</span>
+      {{ loading() ? '更新中...' : '重新整理' }}
     </button>
   </div>
 
@@ -19,26 +19,26 @@
   }
 
   <!-- 月曆 -->
-  <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4">
-    <div class="flex items-center justify-between mb-3">
+  <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-3 max-w-sm">
+    <div class="flex items-center justify-between mb-2">
       <button (click)="changeMonth(-1)" type="button"
-        class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500">
-        <span class="material-symbols-outlined">chevron_left</span>
+        class="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500">
+        <span class="material-symbols-outlined text-lg">chevron_left</span>
       </button>
-      <p class="font-extrabold text-gray-900 dark:text-white">{{ viewYear() }} 年 {{ viewMonth() }} 月</p>
+      <p class="font-extrabold text-sm text-gray-900 dark:text-white">{{ viewYear() }} 年 {{ viewMonth() }} 月</p>
       <button (click)="changeMonth(1)" type="button"
-        class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500">
-        <span class="material-symbols-outlined">chevron_right</span>
+        class="p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500">
+        <span class="material-symbols-outlined text-lg">chevron_right</span>
       </button>
     </div>
-    <div class="grid grid-cols-7 gap-1">
+    <div class="grid grid-cols-7 gap-0.5">
       @for (w of weekdays; track w) {
-        <span class="text-center text-xs font-bold text-gray-400 py-1">{{ w }}</span>
+        <span class="text-center text-[10px] font-bold text-gray-400 py-0.5">{{ w }}</span>
       }
       @for (cell of monthCells(); track $index) {
         @if (cell.date) {
           <button (click)="pickDate(cell.date)" type="button"
-            class="aspect-square rounded-lg text-sm font-bold transition-colors"
+            class="h-8 rounded-md text-xs font-bold transition-colors"
             [class]="isSelected(cell.date)
               ? 'bg-primary text-white'
               : (isToday(cell.date)
@@ -51,7 +51,7 @@
         }
       }
     </div>
-    <p class="mt-3 text-xs text-gray-500 text-center">查詢日期：{{ selectedDate() }}</p>
+    <p class="mt-2 text-[11px] text-gray-500 text-center">查詢日期：{{ selectedDate() }}</p>
   </div>
 
   <!-- 統計 -->
