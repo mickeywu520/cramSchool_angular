@@ -1,7 +1,8 @@
-import { Component, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, OnInit } from '@angular/core';
 import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../services/api.service';
+import { DialogService } from '../../services/dialog.service';
 import { apiErrorMessage } from '../../utils/api-error';
 import { lastValueFrom } from 'rxjs';
 
@@ -15,10 +16,11 @@ export class ResetPassword implements OnInit {
   newPassword = signal('');
   confirmPassword = signal('');
   message = signal('');
-  error = signal('');
   loading = signal(false);
   success = signal(false);
   showPassword = signal(false);
+
+  private readonly dialog = inject(DialogService);
 
   constructor(
     private router: Router,
@@ -30,7 +32,7 @@ export class ResetPassword implements OnInit {
     this.route.queryParamMap.subscribe((params) => {
       this.token = params.get('token') ?? '';
       if (!this.token) {
-        this.error.set('缺少重設參數，請重新申請重設密碼');
+        this.dialog.error('缺少重設參數，請重新申請重設密碼');
       }
     });
   }
@@ -40,22 +42,21 @@ export class ResetPassword implements OnInit {
   }
 
   async submit() {
-    this.error.set('');
     this.message.set('');
 
     const newPassword = this.newPassword();
     const confirm = this.confirmPassword();
 
     if (!newPassword || !confirm) {
-      this.error.set('請填寫所有欄位');
+      this.dialog.error('請填寫所有欄位');
       return;
     }
     if (newPassword.length < 6) {
-      this.error.set('密碼至少 6 個字元');
+      this.dialog.error('密碼至少 6 個字元');
       return;
     }
     if (newPassword !== confirm) {
-      this.error.set('兩次輸入的密碼不一致');
+      this.dialog.error('兩次輸入的密碼不一致');
       return;
     }
 
@@ -70,7 +71,7 @@ export class ResetPassword implements OnInit {
       this.success.set(true);
       this.message.set(res.message || '密碼重設成功，請重新登入');
     } catch (err: any) {
-      this.error.set(apiErrorMessage(err, '重設失敗，請重新申請'));
+      this.dialog.error(apiErrorMessage(err, '重設失敗，請重新申請'));
     } finally {
       this.loading.set(false);
     }

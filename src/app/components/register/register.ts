@@ -1,7 +1,8 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../services/auth.service';
+import { DialogService } from '../../services/dialog.service';
 import { apiErrorMessage } from '../../utils/api-error';
 
 const REMEMBERED_LOGIN_KEY = 'hsedu_remembered_login';
@@ -17,14 +18,14 @@ export class Register {
   showPassword = signal(false);
   loginEmail = signal('');
   loginPassword = signal('');
-  loginError = signal('');
   loading = signal(false);
   rememberAccount = signal(false);
 
   regUsername = signal('');
   regPassword = signal('');
   regConfirm = signal('');
-  regError = signal('');
+
+  private readonly dialog = inject(DialogService);
 
   constructor(
     private router: Router,
@@ -39,8 +40,6 @@ export class Register {
 
   setActiveTab(tab: 'login' | 'register') {
     this.activeTab.set(tab);
-    this.loginError.set('');
-    this.regError.set('');
   }
 
   togglePassword() {
@@ -48,21 +47,20 @@ export class Register {
   }
 
   goToRegisterDetails() {
-    this.regError.set('');
     const username = this.regUsername().trim();
     const password = this.regPassword();
     const confirm = this.regConfirm();
 
     if (!password || !confirm) {
-      this.regError.set('請填寫密碼');
+      this.dialog.error('請填寫密碼');
       return;
     }
     if (password.length < 6) {
-      this.regError.set('密碼至少 6 個字元');
+      this.dialog.error('密碼至少 6 個字元');
       return;
     }
     if (password !== confirm) {
-      this.regError.set('兩次輸入的密碼不一致');
+      this.dialog.error('兩次輸入的密碼不一致');
       return;
     }
 
@@ -72,12 +70,11 @@ export class Register {
   }
 
   handleLogin() {
-    this.loginError.set('');
     const email = this.loginEmail().trim();
     const password = this.loginPassword();
 
     if (!email || !password) {
-      this.loginError.set('請輸入帳號和密碼');
+      this.dialog.error('請輸入帳號和密碼');
       return;
     }
 
@@ -101,7 +98,7 @@ export class Register {
       },
       error: (err) => {
         this.loading.set(false);
-        this.loginError.set(apiErrorMessage(err, '登入失敗，請檢查帳號密碼'));
+        this.dialog.error(apiErrorMessage(err, '登入失敗，請檢查帳號密碼'));
       },
     });
   }

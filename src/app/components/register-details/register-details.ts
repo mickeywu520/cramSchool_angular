@@ -1,8 +1,9 @@
-import { Component, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { ApiService } from '../../services/api.service';
+import { DialogService } from '../../services/dialog.service';
 import { apiErrorMessage } from '../../utils/api-error';
 import { AuthService } from '../../services/auth.service';
 import { lastValueFrom } from 'rxjs';
@@ -26,7 +27,8 @@ interface StudentForm {
 })
 export class RegisterDetails implements OnInit {
   loading = signal(false);
-  error = signal('');
+
+  private readonly dialog = inject(DialogService);
 
   email = '';
   password = '';
@@ -96,22 +98,20 @@ export class RegisterDetails implements OnInit {
   }
 
   async submit() {
-    this.error.set('');
-
     const email = this.email.trim();
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      this.error.set('請填寫有效的電子郵件');
+      this.dialog.error('請填寫有效的電子郵件');
       return;
     }
     if (!this.parentName() || !this.phone()) {
-      this.error.set('請填寫家長姓名與聯絡電話');
+      this.dialog.error('請填寫家長姓名與聯絡電話');
       return;
     }
 
     const list = this.students();
     for (const s of list) {
       if (!s.studentName || !s.gender || !s.birthDate || !s.school || !s.grade) {
-        this.error.set('請填寫所有學生的必填欄位');
+        this.dialog.error('請填寫所有學生的必填欄位');
         return;
       }
     }
@@ -151,7 +151,7 @@ export class RegisterDetails implements OnInit {
       );
       this.router.navigate(['/student']);
     } catch (err: any) {
-      this.error.set(apiErrorMessage(err, '註冊失敗，請稍後再試'));
+      this.dialog.error(apiErrorMessage(err, '註冊失敗，請稍後再試'));
     } finally {
       this.loading.set(false);
     }

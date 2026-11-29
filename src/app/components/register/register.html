@@ -29,11 +29,6 @@
 
     @if (activeTab() === 'login') {
       <div class="login-form space-y-4">
-        @if (loginError()) {
-          <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg text-sm">
-            {{ loginError() }}
-          </div>
-        }
         <div class="space-y-1">
           <label class="text-xs font-bold text-gray-500 ml-1 uppercase tracking-wider">信箱、帳號名稱或身分證字號</label>
           <div class="relative">
@@ -67,11 +62,6 @@
 
     @if (activeTab() === 'register') {
       <div class="register-form space-y-4">
-        @if (regError()) {
-          <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg text-sm">
-            {{ regError() }}
-          </div>
-        }
         <div class="space-y-1">
           <label class="text-xs font-bold text-gray-500 ml-1 uppercase tracking-wider">帳號名稱</label>
           <div class="relative">
