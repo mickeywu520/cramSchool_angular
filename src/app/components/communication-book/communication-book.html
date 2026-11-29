@@ -144,6 +144,7 @@
           <h3 class="font-extrabold text-[#101819] dark:text-white text-base md:text-lg mb-3 flex items-center gap-1">
             <span class="material-symbols-outlined text-primary text-xl">fingerprint</span>
             打卡紀錄
+            <span class="text-xs font-bold text-gray-400 ml-1">{{ student()?.student_name }}</span>
           </h3>
           <div class="space-y-2">
             @for (p of punchEvents(); track p.id) {
