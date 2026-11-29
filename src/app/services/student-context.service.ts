@@ -47,6 +47,12 @@ export class StudentContextService {
     return this.students();
   }
 
+  /** 新增小孩後重新抓取名單（略過快取） */
+  async reloadStudents(): Promise<StudentRef[]> {
+    this.loaded = false;
+    return this.loadStudents();
+  }
+
   /** 使用者未關聯任何學生時為 true（例如以 email 登入的家長尚未綁定小孩） */
   get noStudents(): boolean {
     return this.loaded && this.students().length === 0;

@@ -60,6 +60,7 @@ export const routes: Routes = [
       { path: 'student-registrations', component: AdminStudentRegistrations },
       { path: 'communication', component: AdminCommunication },
       { path: 'leaves', component: AdminLeaves },
+      { path: 'attendance', loadComponent: () => import('./components/admin/attendance/attendance').then((m) => m.AdminAttendance) },
     ],
   },
   { path: '**', redirectTo: '' }

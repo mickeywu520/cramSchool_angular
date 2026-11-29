@@ -62,6 +62,7 @@ interface SessionData {
   class_progress: string;
   class_homework: string;
   class_exam_scope: string;
+  class_exam_today: string;
   class_announcements: string;
   exam_columns: ExamColumn[];
   students: StudentRowResponse[];
@@ -127,6 +128,7 @@ export class AdminCommunication implements OnInit, OnDestroy {
   classProgress = signal('');
   classHomework = signal('');
   classExamScope = signal('');
+  classExamToday = signal('');
   classAnnouncements = signal('');
   examColumns = signal<ExamColumn[]>([]);
   students = signal<StudentRow[]>([]);
@@ -321,6 +323,7 @@ export class AdminCommunication implements OnInit, OnDestroy {
       this.classProgress.set(data.class_progress || '');
       this.classHomework.set(data.class_homework || '');
       this.classExamScope.set(data.class_exam_scope || '');
+      this.classExamToday.set(data.class_exam_today || '');
       this.classAnnouncements.set(data.class_announcements || '');
       this.examColumns.set(data.exam_columns || []);
       this.entryDate.set(data.entry_date);
@@ -667,6 +670,7 @@ export class AdminCommunication implements OnInit, OnDestroy {
       class_progress: this.classProgress() || null,
       class_homework: this.classHomework() || null,
       class_exam_scope: this.classExamScope() || null,
+      class_exam_today: this.classExamToday() || null,
       class_announcements: this.classAnnouncements() || null,
       exam_columns: this.examColumns().map((c, i) => ({ name: c.name, display_order: i })),
       students: this.students().map(s => ({

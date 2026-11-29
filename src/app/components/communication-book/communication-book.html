@@ -19,16 +19,16 @@
           </div>
         </div>
         <div class="flex flex-col items-end gap-3">
-          <div class="flex items-center gap-2">
-            <a routerLink="/" class="bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-3 py-2 rounded-lg transition-colors flex items-center gap-1">
-              <span class="material-symbols-outlined text-sm">home</span>
-              回禾笙首頁
-            </a>
+          <div class="flex flex-col items-stretch gap-1">
             <button (click)="logout()" type="button"
-              class="bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-3 py-2 rounded-lg transition-colors flex items-center gap-1">
+              class="bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-3 py-2 rounded-lg transition-colors flex items-center justify-center gap-1">
               <span class="material-symbols-outlined text-sm">logout</span>
               登出
             </button>
+            <a routerLink="/" class="bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-3 py-2 rounded-lg transition-colors flex items-center justify-center gap-1">
+              <span class="material-symbols-outlined text-sm">home</span>
+              回禾笙首頁
+            </a>
           </div>
         </div>
       </div>
@@ -70,16 +70,16 @@
           <span class="material-symbols-outlined text-xl md:text-2xl">arrow_back_ios_new</span>
         </a>
         <div class="flex flex-col items-end gap-3">
-          <div class="flex items-center gap-2">
-            <a routerLink="/" class="bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-3 py-2 rounded-lg transition-colors flex items-center gap-1">
-              <span class="material-symbols-outlined text-sm">home</span>
-              回禾笙首頁
-            </a>
+          <div class="flex flex-col items-stretch gap-1">
             <button (click)="logout()" type="button"
-              class="bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-3 py-2 rounded-lg transition-colors flex items-center gap-1">
+              class="bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-3 py-2 rounded-lg transition-colors flex items-center justify-center gap-1">
               <span class="material-symbols-outlined text-sm">logout</span>
               登出
             </button>
+            <a routerLink="/" class="bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-3 py-2 rounded-lg transition-colors flex items-center justify-center gap-1">
+              <span class="material-symbols-outlined text-sm">home</span>
+              回禾笙首頁
+            </a>
           </div>
           <app-student-switcher></app-student-switcher>
         </div>
@@ -139,6 +139,23 @@
         </div>
       </div>
 
+      @if (punchEvents().length > 0) {
+        <section class="bg-white dark:bg-card-dark rounded-2xl md:rounded-3xl p-4 md:p-5 bento-shadow border border-gray-100 dark:border-gray-800">
+          <h3 class="font-extrabold text-[#101819] dark:text-white text-base md:text-lg mb-3 flex items-center gap-1">
+            <span class="material-symbols-outlined text-primary text-xl">fingerprint</span>
+            打卡紀錄
+          </h3>
+          <div class="space-y-2">
+            @for (p of punchEvents(); track p.id) {
+              <div class="flex items-center justify-between rounded-xl border border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 px-3 py-2">
+                <span class="text-sm font-bold text-[#101819] dark:text-white">{{ timeOf(p.occurred_at) }}</span>
+                <span class="text-xs font-bold text-gray-500">{{ p.classroom || '未回報教室' }}</span>
+              </div>
+            }
+          </div>
+        </section>
+      }
+
       @if (selectedEntries().length > 0) {
         @for (entry of selectedEntries(); track entry.id) {
           <div class="border-2 border-gray-300 dark:border-gray-600 rounded-2xl p-4 md:p-5 space-y-4 bg-white dark:bg-card-dark">
@@ -173,6 +190,12 @@
                     <p class="text-sm text-[#101819] dark:text-white">{{ entry.class_exam_scope }}</p>
                   </div>
                 }
+                @if (entry.class_exam_today) {
+                  <div class="p-3 rounded-xl border border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
+                    <p class="text-xs font-bold text-gray-500 mb-1">今日考試範圍</p>
+                    <p class="text-sm text-[#101819] dark:text-white">{{ entry.class_exam_today }}</p>
+                  </div>
+                }
                 @if (entry.class_announcements) {
                   <div class="p-3 rounded-xl border border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
                     <p class="text-xs font-bold text-gray-500 mb-1">導師宣布事項</p>
@@ -186,16 +209,6 @@
             <section>
               <h3 class="font-extrabold text-[#101819] dark:text-white text-base md:text-lg mb-3">個人紀錄</h3>
               <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <div class="p-3 rounded-xl border border-gray-100 dark:border-gray-700 text-center">
-                  <span class="material-symbols-outlined text-primary text-xl">schedule</span>
-                  <p class="text-xs text-gray-500 mt-1">到班時間</p>
-                  <p class="text-sm font-bold">{{ entry.arrival_time || '-' }}</p>
-                </div>
-                <div class="p-3 rounded-xl border border-gray-100 dark:border-gray-700 text-center">
-                  <span class="material-symbols-outlined text-primary text-xl">logout</span>
-                  <p class="text-xs text-gray-500 mt-1">離班時間</p>
-                  <p class="text-sm font-bold">{{ entry.departure_time || '-' }}</p>
-                </div>
                 <div class="p-3 rounded-xl border border-gray-100 dark:border-gray-700 text-center"
                      [class.border-green-200]="entry.handout_status === '完成'">
                   <span class="material-symbols-outlined text-xl"

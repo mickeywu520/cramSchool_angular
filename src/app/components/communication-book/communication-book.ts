@@ -25,6 +25,7 @@ interface SessionEntry {
   class_progress: string | null;
   class_homework: string | null;
   class_exam_scope: string | null;
+  class_exam_today: string | null;
   class_announcements: string | null;
   arrival_time: string | null;
   departure_time: string | null;
@@ -44,6 +45,13 @@ interface WeeklyEntrySummary {
   id: number;
   entry_date: string;
   is_signed: boolean;
+}
+
+interface PunchEvent {
+  id: number;
+  occurred_at: string | null;
+  classroom: string | null;
+  event_code: string | null;
 }
 
 @Component({
@@ -67,6 +75,7 @@ export class CommunicationBook implements OnInit, OnDestroy {
 
   selectedDate = signal('');
   selectedEntries = signal<SessionEntry[]>([]);
+  punchEvents = signal<PunchEvent[]>([]);
 
   constructor(public api: ApiService, public auth: AuthService, public ctx: StudentContextService, private router: Router) {}
 
@@ -113,6 +122,7 @@ export class CommunicationBook implements OnInit, OnDestroy {
       this.weekStart.set(weeklyRes.week_start);
       this.weekEnd.set(weeklyRes.week_end);
       this.weekEntries.set(weeklyRes.entries);
+      await this.loadPunches(this.selectedDate());
     } catch (err: any) {
       this.error.set('載入聯絡簿資料失敗，請稍後再試');
     } finally {
@@ -133,11 +143,32 @@ export class CommunicationBook implements OnInit, OnDestroy {
       );
       this.selectedEntries.set(res.entries);
       this.student.set(res.student);
+      await this.loadPunches(dateStr);
     } catch {
       this.selectedEntries.set([]);
+      this.punchEvents.set([]);
     } finally {
       this.loading.set(false);
     }
+  }
+
+  /** 當天所有打卡紀錄（含打卡機回報的教室） */
+  private async loadPunches(dateStr: string) {
+    try {
+      const rows = await lastValueFrom(
+        this.api.get<PunchEvent[]>('/student/attendance/events', {
+          punch_date: dateStr,
+          ...this.ctx.param,
+        })
+      );
+      this.punchEvents.set(rows);
+    } catch {
+      this.punchEvents.set([]);
+    }
+  }
+
+  timeOf(value: string | null): string {
+    return value ? value.slice(11, 16) : '-';
   }
 
   async signEntry(entryId: number) {
