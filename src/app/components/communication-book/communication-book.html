@@ -180,39 +180,6 @@
               @if (entry.tutor_name) {
                 <p class="text-xs text-gray-400 mb-3">授課老師：{{ entry.tutor_name }}</p>
               }
-
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                @if (entry.class_progress) {
-                  <div class="p-3 rounded-xl border border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
-                    <p class="text-xs font-bold text-gray-500 mb-1">課程進度</p>
-                    <p class="text-sm text-[#101819] dark:text-white">{{ entry.class_progress }}</p>
-                  </div>
-                }
-                @if (entry.class_homework) {
-                  <div class="p-3 rounded-xl border border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
-                    <p class="text-xs font-bold text-gray-500 mb-1">回家作業</p>
-                    <p class="text-sm text-[#101819] dark:text-white">{{ entry.class_homework }}</p>
-                  </div>
-                }
-                @if (entry.class_exam_scope) {
-                  <div class="p-3 rounded-xl border border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
-                    <p class="text-xs font-bold text-gray-500 mb-1">下次考試範圍</p>
-                    <p class="text-sm text-[#101819] dark:text-white">{{ entry.class_exam_scope }}</p>
-                  </div>
-                }
-                @if (entry.class_exam_today) {
-                  <div class="p-3 rounded-xl border border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
-                    <p class="text-xs font-bold text-gray-500 mb-1">今日考試範圍</p>
-                    <p class="text-sm text-[#101819] dark:text-white">{{ entry.class_exam_today }}</p>
-                  </div>
-                }
-                @if (entry.class_announcements) {
-                  <div class="p-3 rounded-xl border border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
-                    <p class="text-xs font-bold text-gray-500 mb-1">導師宣布事項</p>
-                    <p class="text-sm text-[#101819] dark:text-white">{{ entry.class_announcements }}</p>
-                  </div>
-                }
-              </div>
             </section>
 
             <!-- Per-student details -->
@@ -239,12 +206,12 @@
                 <div class="p-3 rounded-xl border border-gray-100 dark:border-gray-700 text-center">
                   <span class="material-symbols-outlined text-xl text-primary">trending_up</span>
                   <p class="text-xs text-gray-500 mt-1">課程進度</p>
-                  <p class="text-sm font-bold whitespace-pre-line break-words">{{ entry.progress || '-' }}</p>
+                  <p class="text-sm font-bold whitespace-pre-line break-words">{{ entry.progress || entry.class_progress || '-' }}</p>
                 </div>
                 <div class="p-3 rounded-xl border border-gray-100 dark:border-gray-700 text-center">
                   <span class="material-symbols-outlined text-xl text-primary">home_work</span>
                   <p class="text-xs text-gray-500 mt-1">回家作業</p>
-                  <p class="text-sm font-bold whitespace-pre-line break-words">{{ entry.homework || '-' }}</p>
+                  <p class="text-sm font-bold whitespace-pre-line break-words">{{ entry.homework || entry.class_homework || '-' }}</p>
                 </div>
                 <div class="p-3 rounded-xl border border-gray-100 dark:border-gray-700 text-center">
                   <span class="material-symbols-outlined text-xl text-primary">quiz</span>
@@ -255,7 +222,7 @@
                 <div class="p-3 rounded-xl border border-gray-100 dark:border-gray-700 text-center">
                   <span class="material-symbols-outlined text-xl text-primary">campaign</span>
                   <p class="text-xs text-gray-500 mt-1">宣布事項</p>
-                  <p class="text-sm font-bold whitespace-pre-line break-words">{{ entry.announcements || '-' }}</p>
+                  <p class="text-sm font-bold whitespace-pre-line break-words">{{ entry.announcements || entry.class_announcements || '-' }}</p>
                 </div>
                 <div class="p-3 rounded-xl border border-gray-100 dark:border-gray-700 text-center"
                      [class.border-green-200]="entry.handout_status === '完成'">
