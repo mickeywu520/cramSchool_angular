@@ -1,7 +1,10 @@
 <section class="p-4 md:p-6 lg:p-8">
   <div
     class="relative overflow-hidden rounded-xl bg-primary/5 md:rounded-2xl lg:rounded-3xl min-h-[440px] md:min-h-[500px] lg:min-h-[600px] flex flex-col justify-end p-6 md:p-8 lg:p-12 group"
-    [style.cursor]="slides()[currentIndex()].link_url ? 'pointer' : 'default'"
+    style="touch-action: pan-y"
+    [style.cursor]="slides()[currentIndex()]?.link_url ? 'pointer' : 'default'"
+    (touchstart)="onTouchStart($event)"
+    (touchend)="onTouchEnd($event)"
     (click)="clickSlide(slides()[currentIndex()])"
   >
     <div class="absolute inset-0 z-0">
@@ -40,18 +43,20 @@
     </div>
 
     <!-- Main title + subtitle - bottom left (title above subtitle) -->
-    <div class="relative z-10 space-y-2 md:space-y-3">
-      @if (slides()[currentIndex()].title.trim()) {
-        <h1 class="text-white text-3xl md:text-5xl lg:text-6xl font-extrabold leading-[1.1] tracking-tight">
-          {{ slides()[currentIndex()].title }}
-        </h1>
-      }
-      @if (slides()[currentIndex()].subtitle.trim()) {
-        <span class="inline-block px-4 py-2 bg-accent-gold text-white text-base md:text-lg lg:text-xl font-bold rounded-lg">
-          {{ slides()[currentIndex()].subtitle }}
-        </span>
-      }
-    </div>
+    @if (slides()[currentIndex()]; as currentSlide) {
+      <div class="relative z-10 space-y-2 md:space-y-3">
+        @if (currentSlide.title.trim()) {
+          <h1 class="text-white text-3xl md:text-5xl lg:text-6xl font-extrabold leading-[1.1] tracking-tight">
+            {{ currentSlide.title }}
+          </h1>
+        }
+        @if (currentSlide.subtitle.trim()) {
+          <span class="inline-block px-4 py-2 bg-accent-gold text-white text-base md:text-lg lg:text-xl font-bold rounded-lg">
+            {{ currentSlide.subtitle }}
+          </span>
+        }
+      </div>
+    }
 
     <button class="absolute left-2 md:left-4 top-1/2 -translate-y-1/2 z-20 bg-black/30 hover:bg-black/50 text-white p-2 md:p-3 rounded-full backdrop-blur-sm transition-colors" (click)="prev(); $event.stopPropagation()">
       <span class="material-symbols-outlined">chevron_left</span>

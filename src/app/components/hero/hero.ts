@@ -22,6 +22,11 @@ export class Hero implements OnInit, OnDestroy {
   private intervalMs = 5000;
   private intervalId: ReturnType<typeof setInterval> | null = null;
 
+  private touchStartX = 0;
+  private touchStartY = 0;
+  private readonly swipeThreshold = 40;
+  private suppressClickUntil = 0;
+
   constructor(private api: ApiService) {}
 
   ngOnInit() {
@@ -61,6 +66,7 @@ export class Hero implements OnInit, OnDestroy {
 
   startAutoPlay() {
     this.stopAutoPlay();
+    if (this.slides().length <= 1) return;
     this.intervalId = setInterval(() => {
       this.currentIndex.update(i => (i + 1) % this.slides().length);
     }, this.intervalMs);
@@ -73,19 +79,49 @@ export class Hero implements OnInit, OnDestroy {
     }
   }
 
+  onTouchStart(event: TouchEvent) {
+    if (event.touches.length !== 1) return;
+    this.touchStartX = event.touches[0].clientX;
+    this.touchStartY = event.touches[0].clientY;
+  }
+
+  onTouchEnd(event: TouchEvent) {
+    // 多指手勢（縮放）殘留座標會誤判，等手指全放開才算
+    if (event.touches.length > 0 || event.changedTouches.length === 0) return;
+    if (this.slides().length <= 1) return;
+
+    const dx = event.changedTouches[0].clientX - this.touchStartX;
+    const dy = event.changedTouches[0].clientY - this.touchStartY;
+    // 水平位移要過門檻且大於垂直位移，避免上下捲動被當成換圖
+    if (Math.abs(dx) <= this.swipeThreshold || Math.abs(dx) <= Math.abs(dy)) return;
+
+    this.suppressClickUntil = Date.now() + 300;
+    if (dx < 0) {
+      this.next();
+    } else {
+      this.prev();
+    }
+  }
+
   goTo(index: number) {
     this.currentIndex.set(index);
+    this.startAutoPlay();
   }
 
   prev() {
+    if (this.slides().length === 0) return;
     this.currentIndex.update(i => (i === 0 ? this.slides().length - 1 : i - 1));
+    this.startAutoPlay();
   }
 
   next() {
+    if (this.slides().length === 0) return;
     this.currentIndex.update(i => (i + 1) % this.slides().length);
+    this.startAutoPlay();
   }
 
-  clickSlide(s: Slide) {
+  clickSlide(s?: Slide) {
+    if (!s || Date.now() < this.suppressClickUntil) return;
     if (s.link_url) {
       window.open(s.link_url, '_blank');
     }
