@@ -169,7 +169,7 @@
           </div>
           <div>
             <label class="text-xs font-bold text-gray-500">今日考試範圍</label>
-            <textarea [ngModel]="classExamToday()" (ngModelChange)="classExamToday.set($event)" rows="2"
+            <textarea [ngModel]="classExamToday()" (ngModelChange)="classExamToday.set($event); syncToStudents('exam_today', $event)" rows="2"
               class="w-full mt-1 px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm focus:ring-2 focus:ring-primary focus:outline-none dark:text-white placeholder:text-gray-400"
               placeholder="今天考的範圍..." maxlength="800"></textarea>
           </div>
@@ -246,7 +246,8 @@
                 }
                 <th class="px-3 py-2 text-xs font-bold text-gray-500 text-left whitespace-nowrap border-b border-gray-200 dark:border-gray-600 min-w-[120px]">課程進度</th>
                 <th class="px-3 py-2 text-xs font-bold text-gray-500 text-left whitespace-nowrap border-b border-gray-200 dark:border-gray-600 min-w-[120px]">回家作業</th>
-                <th class="px-3 py-2 text-xs font-bold text-gray-500 text-left whitespace-nowrap border-b border-gray-200 dark:border-gray-600 min-w-[120px]">考試範圍</th>
+                <th class="px-3 py-2 text-xs font-bold text-gray-500 text-left whitespace-nowrap border-b border-gray-200 dark:border-gray-600 min-w-[120px]">今日考試範圍</th>
+                <th class="px-3 py-2 text-xs font-bold text-gray-500 text-left whitespace-nowrap border-b border-gray-200 dark:border-gray-600 min-w-[120px]">下次考試範圍</th>
                 <th class="px-3 py-2 text-xs font-bold text-gray-500 text-left whitespace-nowrap border-b border-gray-200 dark:border-gray-600 min-w-[120px]">宣布事項</th>
                 @if (templateMode() !== 'math') {
                   <th class="px-3 py-2 text-xs font-bold text-gray-500 text-center whitespace-nowrap border-b border-gray-200 dark:border-gray-600 min-w-[60px]">作業狀態</th>
@@ -298,6 +299,10 @@
                   </td>
                   <td class="px-3 py-2 border-b border-gray-100 dark:border-gray-700">
                     <textarea [disabled]="isOnLeave(s)" [(ngModel)]="s.homework" [name]="'hw_' + s.student_id" rows="1"
+                      class="w-32 px-1 py-1 text-xs rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 focus:ring-1 focus:ring-primary focus:outline-none dark:text-white resize-none" maxlength="800"></textarea>
+                  </td>
+                  <td class="px-3 py-2 border-b border-gray-100 dark:border-gray-700">
+                    <textarea [disabled]="isOnLeave(s)" [(ngModel)]="s.exam_today" [name]="'today_' + s.student_id" rows="1"
                       class="w-32 px-1 py-1 text-xs rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 focus:ring-1 focus:ring-primary focus:outline-none dark:text-white resize-none" maxlength="800"></textarea>
                   </td>
                   <td class="px-3 py-2 border-b border-gray-100 dark:border-gray-700">

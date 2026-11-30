@@ -29,6 +29,7 @@ interface StudentRow {
   progress: string;
   homework: string;
   exam_scope: string;
+  exam_today: string;
   announcements: string;
   handout_status: string;
   homework_material: string;
@@ -77,6 +78,7 @@ interface StudentRowResponse {
   progress: string | null;
   homework: string | null;
   exam_scope: string | null;
+  exam_today: string | null;
   announcements: string | null;
   handout_status: string | null;
   homework_material: string | null;
@@ -335,6 +337,7 @@ export class AdminCommunication implements OnInit, OnDestroy {
         progress: s.progress || '',
         homework: s.homework || '',
         exam_scope: s.exam_scope || '',
+        exam_today: s.exam_today || '',
         announcements: s.announcements || '',
         handout_status: s.handout_status || '',
         homework_material: s.homework_material || '',
@@ -396,6 +399,7 @@ export class AdminCommunication implements OnInit, OnDestroy {
       progress: '',
       homework: '',
       exam_scope: '',
+      exam_today: '',
       announcements: '',
       handout_status: '完成',
       homework_material: '',
@@ -678,6 +682,7 @@ export class AdminCommunication implements OnInit, OnDestroy {
         progress: s.progress || null,
         homework: s.homework || null,
         exam_scope: s.exam_scope || null,
+        exam_today: s.exam_today || null,
         announcements: s.announcements || null,
         handout_status: s.handout_status || null,
         homework_material: s.homework_material || null,
