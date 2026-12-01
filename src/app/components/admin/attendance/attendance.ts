@@ -135,7 +135,7 @@ export class AdminAttendance implements OnInit {
           this.loading.set(false);
         },
         error: (e) => {
-          this.error.set(apiErrorMessage(e, '無法載入打卡紀錄'));
+          this.error.set(apiErrorMessage(e, '無法載入簽到記錄'));
           this.overview.set([]);
           this.loading.set(false);
         },
@@ -220,13 +220,13 @@ export class AdminAttendance implements OnInit {
           this.punchLoading.set(false);
         },
         error: (e) => {
-          this.error.set(apiErrorMessage(e, '無法載入該學生的打卡紀錄'));
+          this.error.set(apiErrorMessage(e, '無法載入該學生的簽到紀錄'));
           this.punchLoading.set(false);
         },
       });
   }
 
-  /** 老師手動補打卡：預設現在時間，可改成實際到班時間 */
+  /** 老師手動補簽到：預設現在時間，可改成實際到班時間 */
   submitManual(studentId: number, courseId: number | null, branchId: number | null = null) {
     if (this.manualSaving()) return;
     this.manualError.set('');
@@ -250,7 +250,7 @@ export class AdminAttendance implements OnInit {
           this.fetchPunches(studentId);
         },
         error: (e) => {
-          this.manualError.set(apiErrorMessage(e, '補打卡失敗'));
+          this.manualError.set(apiErrorMessage(e, '補簽到失敗'));
           this.manualSaving.set(false);
         },
       });

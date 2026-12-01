@@ -1,8 +1,8 @@
 <div class="space-y-6">
   <div class="flex items-start justify-between gap-4 flex-wrap">
     <div>
-      <h2 class="text-2xl font-extrabold text-gray-900 dark:text-white">打卡紀錄</h2>
-      <p class="text-gray-500 dark:text-gray-400 mt-1">選日期 → 分校 → 課程 → 學生，點學生看當天所有打卡</p>
+      <h2 class="text-2xl font-extrabold text-gray-900 dark:text-white">學生簽到記錄</h2>
+      <p class="text-gray-500 dark:text-gray-400 mt-1">選日期 → 分校 → 課程 → 學生，點學生看當天所有簽到</p>
     </div>
     <button (click)="load()" [disabled]="loading()"
       class="px-4 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 font-bold rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 active:bg-primary active:text-white active:border-primary transition-colors disabled:opacity-60 flex items-center gap-2 shrink-0">
@@ -112,7 +112,7 @@
                           @if (s.punch_count > 0) {
                             {{ s.first_punch }}–{{ s.last_punch }}（{{ s.punch_count }} 筆）
                           } @else {
-                            未打卡
+                            未簽到
                           }
                         </span>
                       </button>
@@ -122,7 +122,7 @@
                           @if (punchLoading()) {
                             <p class="text-xs text-gray-400">載入中...</p>
                           } @else if (punches().length === 0) {
-                            <p class="text-xs text-gray-400">這天沒有打卡紀錄</p>
+                            <p class="text-xs text-gray-400">這天沒有簽到紀錄</p>
                           } @else {
                             @for (p of punches(); track p.id) {
                               <div class="flex items-center justify-between text-xs px-2 py-1 rounded bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
@@ -142,12 +142,12 @@
                           }
                           <p class="text-[11px] text-gray-400">第 1、3、5… 筆為到班，第 2、4、6… 筆為離班</p>
                           <div class="mt-2 flex items-center gap-2 flex-wrap">
-                            <span class="text-[11px] text-gray-400">忘記打卡？</span>
+                            <span class="text-[11px] text-gray-400">忘記簽到？</span>
                             <input type="time" [ngModel]="manualTime()" (ngModelChange)="manualTime.set($event)"
                               class="px-2 py-1 text-xs rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 dark:text-white focus:ring-1 focus:ring-primary focus:outline-none"/>
                             <button (click)="submitManual(s.student_id, course.course_id)" [disabled]="manualSaving()" type="button"
                               class="px-3 py-1 text-xs font-bold rounded-lg bg-primary text-white hover:bg-primary/90 active:scale-95 transition disabled:opacity-50">
-                              {{ manualSaving() ? '補登中...' : '補打卡' }}
+                              {{ manualSaving() ? '補登中...' : '補簽到' }}
                             </button>
                             @if (manualError()) {
                               <span class="text-[11px] text-red-500">{{ manualError() }}</span>
@@ -226,7 +226,7 @@
               </select>
               <button (click)="submitManual(picked.id, null, manualBranchId())" [disabled]="manualSaving()" type="button"
                 class="px-3 py-1 text-xs font-bold rounded-lg bg-primary text-white hover:bg-primary/90 active:scale-95 transition disabled:opacity-50">
-                {{ manualSaving() ? '補登中...' : '補打卡' }}
+                {{ manualSaving() ? '補登中...' : '補簽到' }}
               </button>
             </div>
             @if (manualError()) {
@@ -236,7 +236,7 @@
         }
 
         @if (otherStudents().length === 0) {
-          <p class="text-xs text-gray-400">這天沒有無課程的打卡紀錄</p>
+          <p class="text-xs text-gray-400">這天沒有無課程的簽到紀錄</p>
         } @else {
           <div class="space-y-1">
             @for (s of otherStudents(); track s.student_id) {
@@ -271,7 +271,7 @@
                       }
                     }
                     <div class="mt-2 flex items-center gap-2 flex-wrap">
-                      <span class="text-[11px] text-gray-400">忘記打卡？</span>
+                      <span class="text-[11px] text-gray-400">忘記簽到？</span>
                       <input type="time" [ngModel]="manualTime()" (ngModelChange)="manualTime.set($event)"
                         class="px-2 py-1 text-xs rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 dark:text-white focus:ring-1 focus:ring-primary focus:outline-none"/>
                       <select [ngModel]="manualBranchId()" (ngModelChange)="manualBranchId.set($event ? +$event : null)"
@@ -283,7 +283,7 @@
                       </select>
                       <button (click)="submitManual(s.student_id, null, manualBranchId())" [disabled]="manualSaving()" type="button"
                         class="px-3 py-1 text-xs font-bold rounded-lg bg-primary text-white hover:bg-primary/90 active:scale-95 transition disabled:opacity-50">
-                        {{ manualSaving() ? '補登中...' : '補打卡' }}
+                        {{ manualSaving() ? '補登中...' : '補簽到' }}
                       </button>
                       @if (manualError()) {
                         <span class="text-[11px] text-red-500">{{ manualError() }}</span>

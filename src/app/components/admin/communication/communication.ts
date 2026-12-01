@@ -358,7 +358,7 @@ export class AdminCommunication implements OnInit, OnDestroy {
         makeup_start: s.makeup_start || '',
         makeup_end: s.makeup_end || '',
       }));
-      // 既有 session 可能是先前建立（含打卡自動建立）的快照，
+      // 既有 session 可能是先前建立（含簽到自動建立）的快照，
       // 之後才選課的學生不會在名單內；併入目前課程的即時選課名單，避免漏人。
       await this.appendMissingEnrolled(rows);
       this.students.set(rows);

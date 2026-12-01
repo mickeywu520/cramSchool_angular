@@ -19,6 +19,9 @@ interface StudentForm {
   idNumber: string;
 }
 
+/** 身分證字號基本格式：1 個大寫英文字母 + 9 位數字 */
+const ID_NUMBER_RE = /^[A-Z][0-9]{9}$/;
+
 @Component({
   selector: 'app-register-details',
   imports: [RouterLink, FormsModule, CommonModule],
@@ -115,6 +118,15 @@ export class RegisterDetails implements OnInit {
         return;
       }
     }
+    for (let i = 0; i < list.length; i++) {
+      const idNumber = list[i].idNumber.trim();
+      if (idNumber && !ID_NUMBER_RE.test(idNumber)) {
+        this.dialog.error(
+          `第 ${i + 1} 位學生的身分證字號格式錯誤：開頭需為大寫英文字母，後接 9 位數字`,
+        );
+        return;
+      }
+    }
 
     this.loading.set(true);
 
@@ -126,7 +138,7 @@ export class RegisterDetails implements OnInit {
         school: s.school,
         grade: s.grade,
         class_name: s.className || null,
-        id_number: s.idNumber || null,
+        id_number: s.idNumber.trim() || null,
       }));
 
       await lastValueFrom(

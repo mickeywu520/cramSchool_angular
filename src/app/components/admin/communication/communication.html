@@ -365,7 +365,7 @@
                       <option [ngValue]="true">是</option>
                     </select>
                   </td>
-                  <!-- 到班/離班時間已移除：打卡紀錄改在「打卡紀錄」頁查看 -->
+                  <!-- 到班/離班時間已移除：簽到紀錄改在「學生簽到記錄」頁查看 -->
                   <td class="px-3 py-2 border-b border-gray-100 dark:border-gray-700">
                     <textarea [disabled]="isOnLeave(s)" [(ngModel)]="s.notes" [name]="'notes_' + s.student_id" rows="1"
                       class="w-28 px-1 py-1 text-xs rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 focus:ring-1 focus:ring-primary focus:outline-none dark:text-white resize-none" maxlength="800" placeholder="備註"></textarea>

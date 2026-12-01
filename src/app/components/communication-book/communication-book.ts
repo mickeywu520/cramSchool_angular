@@ -157,7 +157,7 @@ export class CommunicationBook implements OnInit, OnDestroy {
     }
   }
 
-  /** 當天所有打卡紀錄（含打卡機回報的教室） */
+  /** 當天所有簽到紀錄（含簽到機回報的教室） */
   private async loadPunches(dateStr: string) {
     try {
       const rows = await lastValueFrom(
