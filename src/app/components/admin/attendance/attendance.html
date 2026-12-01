@@ -58,7 +58,7 @@
   <div class="grid grid-cols-3 gap-3">
     <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-3">
       <p class="text-xs font-bold text-gray-500">分校</p>
-      <p class="text-2xl font-extrabold text-gray-900 dark:text-white">{{ overview().length }}</p>
+      <p class="text-2xl font-extrabold text-gray-900 dark:text-white">{{ normalGroups().length }}</p>
     </div>
     <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-3">
       <p class="text-xs font-bold text-gray-500">課程</p>
@@ -71,7 +71,7 @@
   </div>
 
   <!-- 教室 → 課程 → 學生 -->
-  @for (room of overview(); track room.branch) {
+  @for (room of normalGroups(); track room.branch) {
     <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
       <button (click)="toggleBranch(room.branch)" type="button"
         class="w-full flex items-center justify-between px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/50">
@@ -173,4 +173,129 @@
       }
     </div>
   }
+
+  <!-- 其他類別：當天有刷卡但無課程（自習），也可直接搜尋學生補登 -->
+  <div class="bg-white dark:bg-gray-800 border-2 border-dashed border-primary/40 rounded-xl overflow-hidden">
+    <button (click)="toggleBranch('其他類別')" type="button"
+      class="w-full flex items-center justify-between px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/50">
+      <span class="flex items-center gap-2 font-extrabold text-gray-900 dark:text-white">
+        <span class="material-symbols-outlined text-primary">person_apron</span>
+        其他類別（自習／無課程）
+      </span>
+      <span class="flex items-center gap-2 text-xs font-bold text-gray-500">
+        {{ otherStudents().length }} 人
+        <span class="material-symbols-outlined">{{ openBranch() === '其他類別' ? 'expand_less' : 'expand_more' }}</span>
+      </span>
+    </button>
+
+    @if (openBranch() === '其他類別') {
+      <div class="border-t border-gray-100 dark:border-gray-700 p-4 space-y-3">
+        <div class="flex items-center gap-2 flex-wrap">
+          <input type="text" [ngModel]="otherSearch()" (ngModelChange)="otherSearch.set($event)" (keyup.enter)="searchStudents()"
+            placeholder="搜尋學生姓名"
+            class="px-3 py-1.5 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 dark:text-white focus:ring-1 focus:ring-primary focus:outline-none"/>
+          <button (click)="searchStudents()" [disabled]="otherSearching()" type="button"
+            class="px-3 py-1.5 text-sm font-bold rounded-lg bg-primary text-white hover:bg-primary/90 active:scale-95 transition disabled:opacity-50">
+            {{ otherSearching() ? '搜尋中...' : '搜尋' }}
+          </button>
+        </div>
+
+        @if (otherResults().length > 0) {
+          <div class="flex flex-wrap gap-2">
+            @for (s of otherResults(); track s.id) {
+              <button (click)="pickOtherStudent(s)" type="button"
+                class="px-3 py-1.5 text-xs font-bold rounded-lg border border-primary/40 text-primary hover:bg-primary/10">
+                {{ s.student_name }}@if (s.grade) { · {{ s.grade }} }
+              </button>
+            }
+          </div>
+        }
+
+        @if (otherPicked(); as picked) {
+          <div class="p-3 rounded-lg bg-primary/5 border border-primary/20 space-y-2">
+            <p class="text-sm font-bold text-gray-800 dark:text-gray-200">補登：{{ picked.student_name }}</p>
+            <div class="flex items-center gap-2 flex-wrap">
+              <input type="time" [ngModel]="manualTime()" (ngModelChange)="manualTime.set($event)"
+                class="px-2 py-1 text-xs rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 dark:text-white focus:ring-1 focus:ring-primary focus:outline-none"/>
+              <select [ngModel]="manualBranchId()" (ngModelChange)="manualBranchId.set($event ? +$event : null)"
+                class="px-2 py-1 text-xs rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 dark:text-white focus:ring-1 focus:ring-primary focus:outline-none">
+                <option [ngValue]="null">分校（可不選）</option>
+                @for (b of branches(); track b.id) {
+                  <option [ngValue]="b.id">{{ b.name }}</option>
+                }
+              </select>
+              <button (click)="submitManual(picked.id, null, manualBranchId())" [disabled]="manualSaving()" type="button"
+                class="px-3 py-1 text-xs font-bold rounded-lg bg-primary text-white hover:bg-primary/90 active:scale-95 transition disabled:opacity-50">
+                {{ manualSaving() ? '補登中...' : '補打卡' }}
+              </button>
+            </div>
+            @if (manualError()) {
+              <span class="text-[11px] text-red-500">{{ manualError() }}</span>
+            }
+          </div>
+        }
+
+        @if (otherStudents().length === 0) {
+          <p class="text-xs text-gray-400">這天沒有無課程的打卡紀錄</p>
+        } @else {
+          <div class="space-y-1">
+            @for (s of otherStudents(); track s.student_id) {
+              <div>
+                <button (click)="toggleStudent(s.student_id)" type="button"
+                  class="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-gray-50 dark:bg-gray-700/40 hover:bg-gray-100 dark:hover:bg-gray-700">
+                  <span class="text-sm font-bold text-gray-800 dark:text-gray-200">{{ s.student_name }}</span>
+                  <span class="text-xs font-bold text-primary">
+                    {{ s.first_punch }}–{{ s.last_punch }}（{{ s.punch_count }} 筆）
+                  </span>
+                </button>
+
+                @if (openStudent() === s.student_id) {
+                  <div class="mt-1 ml-3 pl-3 border-l-2 border-primary/30 space-y-1 py-1">
+                    @if (punchLoading()) {
+                      <p class="text-xs text-gray-400">載入中...</p>
+                    } @else {
+                      @for (p of punches(); track p.id) {
+                        <div class="flex items-center justify-between text-xs px-2 py-1 rounded bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700">
+                          <span class="flex items-center gap-2">
+                            <span class="font-extrabold text-gray-800 dark:text-gray-200">{{ timeOf(p.occurred_at) }}</span>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold"
+                              [class]="$index % 2 === 0
+                                ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300'
+                                : 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'">
+                              {{ $index % 2 === 0 ? '到班' : '離班' }}
+                            </span>
+                          </span>
+                          <span class="font-bold text-gray-500">{{ p.classroom || '未回報教室' }}</span>
+                          <span class="text-gray-400">{{ eventLabel(p.event_code) }}</span>
+                        </div>
+                      }
+                    }
+                    <div class="mt-2 flex items-center gap-2 flex-wrap">
+                      <span class="text-[11px] text-gray-400">忘記打卡？</span>
+                      <input type="time" [ngModel]="manualTime()" (ngModelChange)="manualTime.set($event)"
+                        class="px-2 py-1 text-xs rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 dark:text-white focus:ring-1 focus:ring-primary focus:outline-none"/>
+                      <select [ngModel]="manualBranchId()" (ngModelChange)="manualBranchId.set($event ? +$event : null)"
+                        class="px-2 py-1 text-xs rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 dark:text-white focus:ring-1 focus:ring-primary focus:outline-none">
+                        <option [ngValue]="null">分校（可不選）</option>
+                        @for (b of branches(); track b.id) {
+                          <option [ngValue]="b.id">{{ b.name }}</option>
+                        }
+                      </select>
+                      <button (click)="submitManual(s.student_id, null, manualBranchId())" [disabled]="manualSaving()" type="button"
+                        class="px-3 py-1 text-xs font-bold rounded-lg bg-primary text-white hover:bg-primary/90 active:scale-95 transition disabled:opacity-50">
+                        {{ manualSaving() ? '補登中...' : '補打卡' }}
+                      </button>
+                      @if (manualError()) {
+                        <span class="text-[11px] text-red-500">{{ manualError() }}</span>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
 </div>

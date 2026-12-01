@@ -1,4 +1,4 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../services/api.service';
 import { apiErrorMessage } from '../../../utils/api-error';
@@ -19,7 +19,7 @@ interface StudentPunch {
 }
 
 interface CourseGroup {
-  course_id: number;
+  course_id: number | null;
   course_name: string;
   start_time: string | null;
   end_time: string | null;
@@ -31,10 +31,24 @@ interface BranchGroup {
   courses: CourseGroup[];
 }
 
+interface BranchOption {
+  id: number;
+  name: string;
+}
+
+interface StudentOption {
+  id: number;
+  student_name: string;
+  grade: string | null;
+}
+
 interface CalendarCell {
   date: string | null;
   day: number;
 }
+
+/** 後端把「有刷卡但當天無課」的學生放在這一組，course_id 為 null */
+const OTHER_BRANCH = '其他類別';
 
 const EVENT_CODE_LABEL: Record<string, string> = {
   M11: '一般刷卡',
@@ -66,6 +80,18 @@ export class AdminAttendance implements OnInit {
   loading = signal(false);
   error = signal('');
 
+  normalGroups = computed(() => this.overview().filter(g => g.branch !== OTHER_BRANCH));
+  otherStudents = computed(
+    () => this.overview().find(g => g.branch === OTHER_BRANCH)?.courses[0]?.students ?? [],
+  );
+
+  branches = signal<BranchOption[]>([]);
+  otherSearch = signal('');
+  otherResults = signal<StudentOption[]>([]);
+  otherSearching = signal(false);
+  otherPicked = signal<StudentOption | null>(null);
+  manualBranchId = signal<number | null>(null);
+
   openBranch = signal<string | null>(null);
   openCourse = signal<number | null>(null);
   openStudent = signal<number | null>(null);
@@ -79,6 +105,10 @@ export class AdminAttendance implements OnInit {
 
   ngOnInit() {
     this.load();
+    this.api.get<BranchOption[]>('/admin/branches').subscribe({
+      next: (rows) => this.branches.set(rows),
+      error: () => this.branches.set([]),
+    });
   }
 
   load() {
@@ -152,7 +182,7 @@ export class AdminAttendance implements OnInit {
     this.punches.set([]);
   }
 
-  toggleCourse(courseId: number) {
+  toggleCourse(courseId: number | null) {
     const open = this.openCourse() !== courseId;
     this.openCourse.set(open ? courseId : null);
     this.openStudent.set(null);
@@ -192,7 +222,7 @@ export class AdminAttendance implements OnInit {
   }
 
   /** 老師手動補打卡：預設現在時間，可改成實際到班時間 */
-  submitManual(studentId: number, courseId: number) {
+  submitManual(studentId: number, courseId: number | null, branchId: number | null = null) {
     if (this.manualSaving()) return;
     this.manualError.set('');
     this.manualSaving.set(true);
@@ -202,10 +232,15 @@ export class AdminAttendance implements OnInit {
         punch_date: this.selectedDate(),
         punch_time: this.manualTime(),
         course_id: courseId,
+        branch_id: branchId,
       })
       .subscribe({
         next: () => {
           this.manualSaving.set(false);
+          if (courseId === null) {
+            this.otherPicked.set(null);
+            this.otherResults.set([]);
+          }
           this.fetchOverview();
           this.fetchPunches(studentId);
         },
@@ -216,13 +251,42 @@ export class AdminAttendance implements OnInit {
       });
   }
 
+  // ── 其他類別（自習／無課程） ──
+
+  searchStudents() {
+    const keyword = this.otherSearch().trim();
+    if (!keyword) {
+      this.otherResults.set([]);
+      return;
+    }
+    this.otherSearching.set(true);
+    this.api.get<StudentOption[]>('/admin/students', { search: keyword }).subscribe({
+      next: (rows) => {
+        this.otherResults.set(rows.slice(0, 10));
+        this.otherSearching.set(false);
+      },
+      error: (e) => {
+        this.manualError.set(apiErrorMessage(e, '搜尋學生失敗'));
+        this.otherSearching.set(false);
+      },
+    });
+  }
+
+  pickOtherStudent(student: StudentOption) {
+    this.otherPicked.set(student);
+    this.otherResults.set([]);
+    this.otherSearch.set(student.student_name);
+    this.manualError.set('');
+    this.manualTime.set(new Date().toTimeString().slice(0, 5));
+  }
+
   courseCount(): number {
-    return this.overview().reduce((sum, room) => sum + room.courses.length, 0);
+    return this.normalGroups().reduce((sum, room) => sum + room.courses.length, 0);
   }
 
   studentCount(): number {
     const ids = new Set<number>();
-    for (const room of this.overview()) {
+    for (const room of this.normalGroups()) {
       for (const course of room.courses) {
         for (const s of course.students) ids.add(s.student_id);
       }
