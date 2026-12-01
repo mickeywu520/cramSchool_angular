@@ -106,7 +106,12 @@ export class AdminAttendance implements OnInit {
   ngOnInit() {
     this.load();
     this.api.get<BranchOption[]>('/admin/branches').subscribe({
-      next: (rows) => this.branches.set(rows),
+      next: (rows) => {
+        this.branches.set(rows);
+        if (this.manualBranchId() === null && rows.length > 0) {
+          this.manualBranchId.set(rows[0].id);
+        }
+      },
       error: () => this.branches.set([]),
     });
   }
