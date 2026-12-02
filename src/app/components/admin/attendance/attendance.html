@@ -102,6 +102,9 @@
 
               @if (openCourse() === course.course_id) {
                 <div class="px-4 pb-3 pl-10 space-y-1">
+                  @if (course.students.length === 0) {
+                    <p class="text-xs text-gray-400 py-1">尚無學生（請到選課管理加入）</p>
+                  }
                   @for (s of course.students; track s.student_id) {
                     <div>
                       <button (click)="toggleStudent(s.student_id)" type="button"
