@@ -76,11 +76,7 @@ export class EditProfile implements OnInit, OnDestroy {
     '國文科': false,
   });
 
-  gradeOptions = [
-    '國小五年級', '國小六年級',
-    '國中一年級', '國中二年級', '國中三年級',
-    '高中一年級', '高中二年級', '高中三年級',
-  ];
+  gradeOptions = signal<string[]>(GRADE_OPTIONS);
 
   /** 學生以身分證字號登入時，個人資料不可修改 */
   get isStudentAccount(): boolean {
@@ -169,6 +165,12 @@ export class EditProfile implements OnInit, OnDestroy {
       this.birthDate.set(data.birth_date);
       this.school.set(data.school);
       this.grade.set(data.grade);
+      // 舊資料可能是「國小五年級」「國二」等舊制年級，沒有對應選項會顯示空白
+      this.gradeOptions.set(
+        data.grade && !GRADE_OPTIONS.includes(data.grade)
+          ? [data.grade, ...GRADE_OPTIONS]
+          : GRADE_OPTIONS
+      );
       this.className.set(data.class_name || '');
       this.parentName.set(data.parent_name);
       this.parentTitle.set(data.parent_title || '');

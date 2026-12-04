@@ -155,7 +155,7 @@
                 <select [(ngModel)]="grade" name="grade" [disabled]="isStudentAccount"
                   class="w-full pl-12 pr-4 py-3 md:py-3.5 bg-white dark:bg-gray-800 border-none rounded-2xl bento-shadow text-sm md:text-base focus:ring-2 focus:ring-primary focus:outline-none dark:text-white appearance-none">
                   <option disabled value="">請選擇年級</option>
-                  @for (g of gradeOptions; track g) {
+                  @for (g of gradeOptions(); track g) {
                     <option [value]="g">{{ g }}</option>
                   }
                 </select>
