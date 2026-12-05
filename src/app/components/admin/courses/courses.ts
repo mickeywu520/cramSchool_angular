@@ -542,14 +542,29 @@ export class AdminCourses implements OnInit {
     this.error.set('');
     try {
       const courses = this.courses().filter(c => c.is_teaching);
+      // 一次取回全部課程的選課與出席，避免逐課打 API（課程多時會拖到數十秒）
+      const data = await lastValueFrom(
+        this.api.get<ExportAllData>('/admin/export/all-courses')
+      );
+      const enrollByCourse = new Map<number, ExportEnrollment[]>();
+      for (const e of data.enrollments || []) {
+        const arr = enrollByCourse.get(e.course_id) ?? [];
+        arr.push(e);
+        enrollByCourse.set(e.course_id, arr);
+      }
+      const attendanceByCourseDate = new Map<string, ExportAttendance[]>();
+      for (const row of data.attendance || []) {
+        const key = `${row.course_id}|${row.attendance_date}`;
+        const arr = attendanceByCourseDate.get(key) ?? [];
+        arr.push(row);
+        attendanceByCourseDate.set(key, arr);
+      }
+
       const studentRows: string[] = [];
       const sessionRows: string[] = [];
       let noPeriod = 0;
       for (const c of courses) {
-        const list = await lastValueFrom(
-          this.api.get<ExportEnrollment[]>('/admin/enrollments', { course_id: c.id })
-        );
-        const active = (list || []).filter(e => e.status === 'active');
+        const active = enrollByCourse.get(c.id) ?? [];
         for (const e of active) {
           studentRows.push([
             c.name, c.grade_level ?? '', this.weekdays(c), c.school_year ?? '', c.semester ?? '',
@@ -559,21 +574,8 @@ export class AdminCourses implements OnInit {
 
         const dates = this.occurrenceDates(c);
         if (dates.length === 0) { noPeriod++; continue; }
-        const attendance = await lastValueFrom(
-          this.api.get<ExportAttendance[]>('/attendance/class', {
-            course_id: c.id,
-            date_from: dates[0],
-            date_to: dates[dates.length - 1],
-          })
-        );
-        const byDate = new Map<string, ExportAttendance[]>();
-        for (const row of attendance || []) {
-          const arr = byDate.get(row.attendance_date) ?? [];
-          arr.push(row);
-          byDate.set(row.attendance_date, arr);
-        }
         for (const d of dates) {
-          const rows = byDate.get(d) ?? [];
+          const rows = attendanceByCourseDate.get(`${c.id}|${d}`) ?? [];
           const count = (s: string) => rows.filter(r => r.status === s).length;
           const enrolled = active.filter(
             e => !e.enrolled_at || e.enrolled_at.slice(0, 10) <= d
@@ -616,16 +618,21 @@ export class AdminCourses implements OnInit {
 }
 
 interface ExportEnrollment {
-  student_id: number;
+  course_id: number;
   student_name: string;
   school: string | null;
-  status: string;
   enrolled_at: string | null;
 }
 
 interface ExportAttendance {
+  course_id: number;
   attendance_date: string;
   status: string;
+}
+
+interface ExportAllData {
+  enrollments: ExportEnrollment[];
+  attendance: ExportAttendance[];
 }
 
 /** CSV 欄位跳脫(含逗號/引號/換行時加引號)。 */
