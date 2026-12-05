@@ -512,11 +512,15 @@ export class AdminCourses implements OnInit {
   // ── 全課程匯出（給人資系統） ──
   protected readonly exportAllLoading = signal(false);
 
+  /** 上課星期（1=週一 … 7=週日，逗號分隔），給人資產生場次用。 */
+  private weekdays(c: Course): string {
+    return c.days_of_week || (c.day_of_week ? String(c.day_of_week) : '');
+  }
+
   /** 依課程週期(起訖日 + 每週上課日)列出所有上課日。 */
   private occurrenceDates(c: Course): string[] {
     if (!c.start_date || !c.end_date) return [];
-    const days = (c.days_of_week || (c.day_of_week ? String(c.day_of_week) : ''))
-      .split(',').map(Number).filter(d => d >= 1 && d <= 7);
+    const days = this.weekdays(c).split(',').map(Number).filter(d => d >= 1 && d <= 7);
     if (days.length === 0) return [];
     const out: string[] = [];
     const end = new Date(`${c.end_date}T00:00:00`);
@@ -548,7 +552,7 @@ export class AdminCourses implements OnInit {
         const active = (list || []).filter(e => e.status === 'active');
         for (const e of active) {
           studentRows.push([
-            c.name, c.grade_level ?? '', c.school_year ?? '', c.semester ?? '',
+            c.name, c.grade_level ?? '', this.weekdays(c), c.school_year ?? '', c.semester ?? '',
             c.start_date ?? '', c.end_date ?? '', e.student_name, e.school ?? '',
           ].map(csvCell).join(','));
         }
@@ -575,7 +579,7 @@ export class AdminCourses implements OnInit {
             e => !e.enrolled_at || e.enrolled_at.slice(0, 10) <= d
           ).length;
           sessionRows.push([
-            c.name, c.grade_level ?? '', c.teacher_name ?? '',
+            c.name, c.grade_level ?? '', c.teacher_name ?? '', this.weekdays(c),
             d, this.formatTime(c.start_time), this.formatTime(c.end_time),
             enrolled, count('on_time') + count('late'), count('leave'), count('absent'), count('pending'),
           ].map(v => csvCell(String(v))).join(','));
@@ -589,13 +593,13 @@ export class AdminCourses implements OnInit {
       const today = new Date().toISOString().slice(0, 10);
       if (studentRows.length > 0) {
         downloadCsv(
-          `\uFEFF課程名稱,年級,學年,學期,課程起日,課程訖日,學生姓名,學校\r\n` + studentRows.join('\r\n'),
+          `\uFEFF課程名稱,年級,上課星期,學年,學期,課程起日,課程訖日,學生姓名,學校\r\n` + studentRows.join('\r\n'),
           `全課程_學生名單_${today}.csv`
         );
       }
       if (sessionRows.length > 0) {
         downloadCsv(
-          `\uFEFF課程名稱,年級,授課老師,上課日,開始時間,結束時間,選課人數,到班人數,請假,缺席,未結算\r\n` + sessionRows.join('\r\n'),
+          `\uFEFF課程名稱,年級,授課老師,上課星期,上課日,開始時間,結束時間,選課人數,到班人數,請假,缺席,未結算\r\n` + sessionRows.join('\r\n'),
           `全課程_每堂課人數_${today}.csv`
         );
       }
