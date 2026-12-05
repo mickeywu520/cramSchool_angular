@@ -508,4 +508,141 @@ export class AdminCourses implements OnInit {
       this.filterSubject.set('');
     }
   }
+
+  // ── 全課程匯出（給人資系統） ──
+  protected readonly exportAllLoading = signal(false);
+
+  /** 依課程週期(起訖日 + 每週上課日)列出所有上課日。 */
+  private occurrenceDates(c: Course): string[] {
+    if (!c.start_date || !c.end_date) return [];
+    const days = (c.days_of_week || (c.day_of_week ? String(c.day_of_week) : ''))
+      .split(',').map(Number).filter(d => d >= 1 && d <= 7);
+    if (days.length === 0) return [];
+    const out: string[] = [];
+    const end = new Date(`${c.end_date}T00:00:00`);
+    for (const d = new Date(`${c.start_date}T00:00:00`); d <= end; d.setDate(d.getDate() + 1)) {
+      const jsDay = d.getDay();
+      if (days.includes(jsDay === 0 ? 7 : jsDay)) out.push(fmtLocal(d));
+    }
+    return out;
+  }
+
+  /**
+   * 全課程匯出：
+   * 1. 學生名單（每列一個學生，人資匯入用）
+   * 2. 每堂課人數（每列一個上課日，人資鐘點費用）
+   */
+  async exportAllToExcel() {
+    if (this.exportAllLoading()) return;
+    this.exportAllLoading.set(true);
+    this.error.set('');
+    try {
+      const courses = this.courses().filter(c => c.is_teaching);
+      const studentRows: string[] = [];
+      const sessionRows: string[] = [];
+      let noPeriod = 0;
+      for (const c of courses) {
+        const list = await lastValueFrom(
+          this.api.get<ExportEnrollment[]>('/admin/enrollments', { course_id: c.id })
+        );
+        const active = (list || []).filter(e => e.status === 'active');
+        for (const e of active) {
+          studentRows.push([
+            c.name, c.grade_level ?? '', c.school_year ?? '', c.semester ?? '',
+            c.start_date ?? '', c.end_date ?? '', e.student_name, e.school ?? '',
+          ].map(csvCell).join(','));
+        }
+
+        const dates = this.occurrenceDates(c);
+        if (dates.length === 0) { noPeriod++; continue; }
+        const attendance = await lastValueFrom(
+          this.api.get<ExportAttendance[]>('/attendance/class', {
+            course_id: c.id,
+            date_from: dates[0],
+            date_to: dates[dates.length - 1],
+          })
+        );
+        const byDate = new Map<string, ExportAttendance[]>();
+        for (const row of attendance || []) {
+          const arr = byDate.get(row.attendance_date) ?? [];
+          arr.push(row);
+          byDate.set(row.attendance_date, arr);
+        }
+        for (const d of dates) {
+          const rows = byDate.get(d) ?? [];
+          const count = (s: string) => rows.filter(r => r.status === s).length;
+          const enrolled = active.filter(
+            e => !e.enrolled_at || e.enrolled_at.slice(0, 10) <= d
+          ).length;
+          sessionRows.push([
+            c.name, c.grade_level ?? '', c.teacher_name ?? '',
+            d, this.formatTime(c.start_time), this.formatTime(c.end_time),
+            enrolled, count('on_time') + count('late'), count('leave'), count('absent'), count('pending'),
+          ].map(v => csvCell(String(v))).join(','));
+        }
+      }
+
+      if (studentRows.length === 0 && sessionRows.length === 0) {
+        this.error.set('沒有可匯出的課程資料');
+        return;
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      if (studentRows.length > 0) {
+        downloadCsv(
+          `\uFEFF課程名稱,年級,學年,學期,課程起日,課程訖日,學生姓名,學校\r\n` + studentRows.join('\r\n'),
+          `全課程_學生名單_${today}.csv`
+        );
+      }
+      if (sessionRows.length > 0) {
+        downloadCsv(
+          `\uFEFF課程名稱,年級,授課老師,上課日,開始時間,結束時間,選課人數,到班人數,請假,缺席,未結算\r\n` + sessionRows.join('\r\n'),
+          `全課程_每堂課人數_${today}.csv`
+        );
+      }
+      const note = noPeriod > 0 ? `（${noPeriod} 門課未設定起訖日，未產生每堂課人數）` : '';
+      this.dialog.success(
+        `已匯出 ${courses.length} 門課、${studentRows.length} 筆選課、${sessionRows.length} 筆上課日${note}`
+      );
+    } catch (err: any) {
+      this.error.set(apiErrorMessage(err, '匯出失敗'));
+    } finally {
+      this.exportAllLoading.set(false);
+    }
+  }
+}
+
+interface ExportEnrollment {
+  student_id: number;
+  student_name: string;
+  school: string | null;
+  status: string;
+  enrolled_at: string | null;
+}
+
+interface ExportAttendance {
+  attendance_date: string;
+  status: string;
+}
+
+/** CSV 欄位跳脫(含逗號/引號/換行時加引號)。 */
+function csvCell(value: string): string {
+  const v = value ?? '';
+  return /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+}
+
+function fmtLocal(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function downloadCsv(content: string, filename: string) {
+  const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
 }

@@ -81,6 +81,8 @@ export class CommunicationBook implements OnInit, OnDestroy {
   selectedDate = signal('');
   selectedEntries = signal<SessionEntry[]>([]);
   punchEvents = signal<PunchEvent[]>([]);
+  punchModalOpen = signal(false);
+  punchModalDate = signal('');
 
   constructor(public api: ApiService, public auth: AuthService, public ctx: StudentContextService, private router: Router) {}
 
@@ -127,7 +129,6 @@ export class CommunicationBook implements OnInit, OnDestroy {
       this.weekStart.set(weeklyRes.week_start);
       this.weekEnd.set(weeklyRes.week_end);
       this.weekEntries.set(weeklyRes.entries);
-      await this.loadPunches(this.selectedDate());
     } catch (err: any) {
       this.error.set('載入聯絡簿資料失敗，請稍後再試');
     } finally {
@@ -148,13 +149,27 @@ export class CommunicationBook implements OnInit, OnDestroy {
       );
       this.selectedEntries.set(res.entries);
       this.student.set(res.student);
-      await this.loadPunches(dateStr);
     } catch {
       this.selectedEntries.set([]);
-      this.punchEvents.set([]);
     } finally {
       this.loading.set(false);
     }
+  }
+
+  openPunchModal() {
+    const d = this.punchModalDate() || this.selectedDate() || new Date().toISOString().slice(0, 10);
+    this.punchModalDate.set(d);
+    this.punchModalOpen.set(true);
+    this.loadPunches(d);
+  }
+
+  closePunchModal() {
+    this.punchModalOpen.set(false);
+  }
+
+  onPunchDateChange(d: string) {
+    this.punchModalDate.set(d);
+    this.loadPunches(d);
   }
 
   /** 當天所有簽到紀錄（含簽到機回報的教室） */

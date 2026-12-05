@@ -13,6 +13,11 @@
             class="px-3 py-1.5 text-xs text-gray-400 hover:text-gray-600">取消</button>
         </div>
       }
+      <button (click)="exportAllToExcel()" type="button" [disabled]="exportAllLoading()"
+        class="text-primary border border-primary/30 hover:bg-primary/5 font-bold py-2 px-4 rounded-lg text-sm flex items-center gap-1 disabled:opacity-50">
+        <span class="material-symbols-outlined text-lg">download</span>
+        {{ exportAllLoading() ? '匯出中…' : '全課程匯出' }}
+      </button>
       <button (click)="openCreate()"
         class="bg-primary hover:bg-primary/90 text-white font-bold py-2 px-4 rounded-lg text-sm flex items-center gap-1">
         <span class="material-symbols-outlined text-lg">add_circle</span>

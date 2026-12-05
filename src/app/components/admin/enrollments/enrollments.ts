@@ -279,49 +279,5 @@ export class AdminEnrollments implements OnInit {
     URL.revokeObjectURL(url);
   }
 
-  /** 全課程匯出:每列一個學生,欄位含課程名稱/年級,供人資系統一次匯入。 */
-  protected readonly exportAllLoading = signal(false);
-
-  async exportAllToExcel() {
-    if (this.exportAllLoading()) return;
-    this.exportAllLoading.set(true);
-    this.error.set('');
-    try {
-      const courses = this.courses().filter(c => c.is_teaching);
-      const rows: string[] = [];
-      for (const c of courses) {
-        const list = await lastValueFrom(
-          this.api.get<Enrollment[]>('/admin/enrollments', { course_id: c.id })
-        );
-        for (const e of list) {
-          rows.push(
-            [c.name, c.grade_level ?? '', e.student_name, e.school ?? ''].map(csvCell).join(',')
-          );
-        }
-      }
-      if (rows.length === 0) {
-        this.error.set('沒有可匯出的選課資料');
-        return;
-      }
-      const csv = '\uFEFF' + '課程名稱,年級,學生姓名,學校\r\n' + rows.join('\r\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `全課程_學生名單_${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-      this.dialog.success(`已匯出 ${courses.length} 門課、${rows.length} 筆選課`);
-    } catch (err: any) {
-      this.error.set(apiErrorMessage(err, '匯出失敗'));
-    } finally {
-      this.exportAllLoading.set(false);
-    }
-  }
 }
 
-/** CSV 欄位跳脫(含逗號/引號/換行時加引號)。 */
-function csvCell(value: string): string {
-  const v = value ?? '';
-  return /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
-}
