@@ -16,6 +16,8 @@ const REMEMBERED_LOGIN_KEY = 'hsedu_remembered_login';
 export class Register {
   activeTab = signal<'login' | 'register'>('login');
   showPassword = signal(false);
+  showRegPassword = signal(false);
+  showRegConfirm = signal(false);
   loginEmail = signal('');
   loginPassword = signal('');
   loading = signal(false);
@@ -44,6 +46,14 @@ export class Register {
 
   togglePassword() {
     this.showPassword.update(v => !v);
+  }
+
+  toggleRegPassword() {
+    this.showRegPassword.update(v => !v);
+  }
+
+  toggleRegConfirm() {
+    this.showRegConfirm.update(v => !v);
   }
 
   goToRegisterDetails() {

@@ -30,10 +30,10 @@
     @if (activeTab() === 'login') {
       <div class="login-form space-y-4">
         <div class="space-y-1">
-          <label class="text-xs font-bold text-gray-500 ml-1 uppercase tracking-wider">家長請用帳號名稱登入、學生請用身分證字號登入</label>
+          <label class="text-xs font-bold text-gray-500 ml-1 uppercase tracking-wider">家長請用帳號名稱登入、學生請用學生登入帳號</label>
           <div class="relative">
             <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">person</span>
-            <input [(ngModel)]="loginEmail" name="loginEmail" class="w-full pl-12 pr-4 py-3 md:py-4 bg-white dark:bg-gray-800 border-0 rounded-xl shadow-sm focus:ring-2 focus:ring-primary text-sm md:text-base" placeholder="家長請用帳號名稱登入、學生請用身分證字號登入" type="text"/>
+            <input [(ngModel)]="loginEmail" name="loginEmail" class="w-full pl-12 pr-4 py-3 md:py-4 bg-white dark:bg-gray-800 border-0 rounded-xl shadow-sm focus:ring-2 focus:ring-primary text-sm md:text-base" placeholder="家長請用帳號名稱登入、學生請用學生登入帳號" type="text"/>
           </div>
         </div>
         <div class="space-y-1">
@@ -73,14 +73,20 @@
           <label class="text-xs font-bold text-gray-500 ml-1 uppercase tracking-wider">密碼</label>
           <div class="relative">
             <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">lock</span>
-            <input [(ngModel)]="regPassword" name="regPassword" type="password" class="w-full pl-12 pr-4 py-3 md:py-4 bg-white dark:bg-gray-800 border-0 rounded-xl shadow-sm focus:ring-2 focus:ring-primary text-sm md:text-base" placeholder="至少 6 個字元"/>
+            <input [(ngModel)]="regPassword" name="regPassword" [type]="showRegPassword() ? 'text' : 'password'" class="w-full pl-12 pr-12 py-3 md:py-4 bg-white dark:bg-gray-800 border-0 rounded-xl shadow-sm focus:ring-2 focus:ring-primary text-sm md:text-base" placeholder="至少 6 個字元"/>
+            <button type="button" (click)="toggleRegPassword()" class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400">
+              <span class="material-symbols-outlined">{{ showRegPassword() ? 'visibility_off' : 'visibility' }}</span>
+            </button>
           </div>
         </div>
         <div class="space-y-1">
           <label class="text-xs font-bold text-gray-500 ml-1 uppercase tracking-wider">確認密碼</label>
           <div class="relative">
             <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">lock</span>
-            <input [(ngModel)]="regConfirm" name="regConfirm" type="password" (keydown.enter)="goToRegisterDetails()" class="w-full pl-12 pr-4 py-3 md:py-4 bg-white dark:bg-gray-800 border-0 rounded-xl shadow-sm focus:ring-2 focus:ring-primary text-sm md:text-base" placeholder="再次輸入密碼"/>
+            <input [(ngModel)]="regConfirm" name="regConfirm" [type]="showRegConfirm() ? 'text' : 'password'" (keydown.enter)="goToRegisterDetails()" class="w-full pl-12 pr-12 py-3 md:py-4 bg-white dark:bg-gray-800 border-0 rounded-xl shadow-sm focus:ring-2 focus:ring-primary text-sm md:text-base" placeholder="再次輸入密碼"/>
+            <button type="button" (click)="toggleRegConfirm()" class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400">
+              <span class="material-symbols-outlined">{{ showRegConfirm() ? 'visibility_off' : 'visibility' }}</span>
+            </button>
           </div>
         </div>
         <button (click)="goToRegisterDetails()" class="w-full bg-primary hover:bg-primary/90 text-white font-extrabold py-3 md:py-4 rounded-xl shadow-lg transition-all mt-2 text-sm md:text-base">

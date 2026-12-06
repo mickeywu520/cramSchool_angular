@@ -69,6 +69,9 @@ export class EditProfile implements OnInit, OnDestroy {
   parent2Phone = signal('');
   homePhone = signal('');
   idNumber = signal('');
+  originalAccount = signal('');
+  loginPassword = signal('');
+  showLoginPassword = signal(false);
   subjects = signal<Record<string, boolean>>({
     '數學科': false,
     '英文科': false,
@@ -78,7 +81,7 @@ export class EditProfile implements OnInit, OnDestroy {
 
   gradeOptions = signal<string[]>(GRADE_OPTIONS);
 
-  /** 學生以身分證字號登入時，個人資料不可修改 */
+  /** 學生以學生登入帳號登入時，個人資料不可修改 */
   get isStudentAccount(): boolean {
     return this.auth.isStudentAccount;
   }
@@ -86,13 +89,14 @@ export class EditProfile implements OnInit, OnDestroy {
   // ── 新增小孩（家長限定，最多 3 位）──
   readonly childGradeOptions = GRADE_OPTIONS;
   showAddChild = signal(false);
+  showChildPassword = signal(false);
   childSaving = signal(false);
-  childError = signal('');
   childForm = {
     student_name: '',
     gender: '男',
     birth_date: '',
     id_number: '',
+    login_password: '',
     school: '',
     grade: '',
     class_name: '',
@@ -103,9 +107,25 @@ export class EditProfile implements OnInit, OnDestroy {
   }
 
   async submitChild() {
-    this.childError.set('');
-    if (!this.childForm.student_name || !this.childForm.birth_date || !this.childForm.id_number || !this.childForm.school || !this.childForm.grade) {
-      this.childError.set('姓名、生日、身分證字號、學校、年級為必填');
+    if (!this.childForm.student_name || !this.childForm.birth_date || !this.childForm.school || !this.childForm.grade) {
+      this.dialog.error('姓名、生日、學校、年級為必填');
+      return;
+    }
+    const account = this.childForm.id_number.trim();
+    if (account && !this.childForm.login_password) {
+      this.dialog.error('學生登入密碼不得為空');
+      return;
+    }
+    if (!account && this.childForm.login_password) {
+      this.dialog.error('學生登入帳號不得為空');
+      return;
+    }
+    if (this.childForm.login_password && this.childForm.login_password.length < 6) {
+      this.dialog.error('學生登入密碼至少 6 個字元');
+      return;
+    }
+    if (this.childForm.login_password && this.childForm.login_password === account) {
+      this.dialog.error('學生登入密碼不可與帳號相同');
       return;
     }
     this.childSaving.set(true);
@@ -113,16 +133,17 @@ export class EditProfile implements OnInit, OnDestroy {
       const created = await lastValueFrom(
         this.api.post<StudentData>('/student/children', {
           ...this.childForm,
-          id_number: this.childForm.id_number.trim().toUpperCase(),
+          id_number: account || null,
+          login_password: this.childForm.login_password || null,
           class_name: this.childForm.class_name || null,
         })
       );
       await this.ctx.reloadStudents();
       this.showAddChild.set(false);
-      this.childForm = { student_name: '', gender: '男', birth_date: '', id_number: '', school: '', grade: '', class_name: '' };
+      this.childForm = { student_name: '', gender: '男', birth_date: '', id_number: '', login_password: '', school: '', grade: '', class_name: '' };
       this.ctx.select(created.id);
     } catch (e) {
-      this.childError.set(apiErrorMessage(e, '新增小孩失敗'));
+      this.dialog.error(apiErrorMessage(e, '新增小孩失敗'));
     } finally {
       this.childSaving.set(false);
     }
@@ -180,6 +201,8 @@ export class EditProfile implements OnInit, OnDestroy {
       this.parent2Phone.set(data.parent2_phone || '');
       this.homePhone.set(data.home_phone || '');
       this.idNumber.set(data.id_number || '');
+      this.originalAccount.set(data.id_number || '');
+      this.loginPassword.set('');
       const subs: Record<string, boolean> = {};
       const subjects = data.interested_subjects || [];
       for (const key of ['數學科', '英文科', '理化科', '國文科']) {
@@ -198,6 +221,23 @@ export class EditProfile implements OnInit, OnDestroy {
 
     if (!this.studentName() || !this.gender() || !this.school() || !this.grade() || !this.parentName() || !this.phone()) {
       this.error.set('請填寫所有必填欄位');
+      return;
+    }
+    if (this.loginPassword() && this.loginPassword().length < 6) {
+      this.dialog.error('學生登入密碼至少 6 個字元');
+      return;
+    }
+    const account = this.idNumber().trim();
+    if (account && account !== this.originalAccount() && !this.loginPassword()) {
+      this.dialog.error('學生登入密碼不得為空');
+      return;
+    }
+    if (!account && this.loginPassword()) {
+      this.dialog.error('學生登入帳號不得為空');
+      return;
+    }
+    if (this.loginPassword() && this.loginPassword() === this.idNumber().trim()) {
+      this.dialog.error('學生登入密碼不可與帳號相同');
       return;
     }
 
@@ -223,12 +263,13 @@ export class EditProfile implements OnInit, OnDestroy {
           parent2_phone: this.parent2Phone() || null,
           home_phone: this.homePhone() || null,
           id_number: this.idNumber() || null,
+          login_password: this.loginPassword() || null,
           interested_subjects: selectedSubjects,
         }, this.ctx.param)
       );
       this.dialog.success('資料更新成功');
     } catch (err: any) {
-      this.error.set(apiErrorMessage(err, '更新失敗，請稍後再試'));
+      this.dialog.error(apiErrorMessage(err, '更新失敗，請稍後再試'));
     } finally {
       this.saving.set(false);
     }
@@ -248,6 +289,14 @@ export class EditProfile implements OnInit, OnDestroy {
 
   toggleSubject(subject: string) {
     this.subjects.update(d => ({ ...d, [subject]: !d[subject] }));
+  }
+
+  toggleLoginPassword() {
+    this.showLoginPassword.update(v => !v);
+  }
+
+  toggleChildPassword() {
+    this.showChildPassword.update(v => !v);
   }
 
   logout() {

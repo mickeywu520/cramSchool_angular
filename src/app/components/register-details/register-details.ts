@@ -17,10 +17,8 @@ interface StudentForm {
   grade: string;
   className: string;
   idNumber: string;
+  loginPassword: string;
 }
-
-/** 身分證字號基本格式：1 個大寫英文字母 + 9 位數字 */
-const ID_NUMBER_RE = /^[A-Z][0-9]{9}$/;
 
 @Component({
   selector: 'app-register-details',
@@ -30,6 +28,7 @@ const ID_NUMBER_RE = /^[A-Z][0-9]{9}$/;
 })
 export class RegisterDetails implements OnInit {
   loading = signal(false);
+  passwordVisible = signal<Record<number, boolean>>({});
 
   private readonly dialog = inject(DialogService);
 
@@ -68,6 +67,7 @@ export class RegisterDetails implements OnInit {
       grade: '',
       className: '',
       idNumber: '',
+      loginPassword: '',
     };
   }
 
@@ -100,6 +100,10 @@ export class RegisterDetails implements OnInit {
     );
   }
 
+  togglePasswordVisible(index: number) {
+    this.passwordVisible.update(v => ({ ...v, [index]: !v[index] }));
+  }
+
   async submit() {
     const email = this.email.trim();
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -119,11 +123,22 @@ export class RegisterDetails implements OnInit {
       }
     }
     for (let i = 0; i < list.length; i++) {
-      const idNumber = list[i].idNumber.trim();
-      if (idNumber && !ID_NUMBER_RE.test(idNumber)) {
-        this.dialog.error(
-          `第 ${i + 1} 位學生的身分證字號格式錯誤：開頭需為大寫英文字母，後接 9 位數字`,
-        );
+      const account = list[i].idNumber.trim();
+      const password = list[i].loginPassword;
+      if (account && !password) {
+        this.dialog.error(`第 ${i + 1} 位學生的登入密碼不得為空`);
+        return;
+      }
+      if (!account && password) {
+        this.dialog.error(`第 ${i + 1} 位學生的登入帳號不得為空`);
+        return;
+      }
+      if (password && password.length < 6) {
+        this.dialog.error(`第 ${i + 1} 位學生的登入密碼至少 6 個字元`);
+        return;
+      }
+      if (password && password === account) {
+        this.dialog.error(`第 ${i + 1} 位學生的登入密碼不可與帳號相同`);
         return;
       }
     }
@@ -139,6 +154,7 @@ export class RegisterDetails implements OnInit {
         grade: s.grade,
         class_name: s.className || null,
         id_number: s.idNumber.trim() || null,
+        login_password: s.loginPassword || null,
       }));
 
       await lastValueFrom(

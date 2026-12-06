@@ -136,7 +136,7 @@ export class AuthService {
     return role === 'admin' || role === 'maintainer' || role === 'user';
   }
 
-  /** 是否為「學生」以身分證字號登入（學生專屬帳號） */
+  /** 是否為「學生」以學生登入帳號登入（學生專屬帳號） */
   get isStudentAccount(): boolean {
     return this.currentUser()?.auth_provider === 'id_number';
   }

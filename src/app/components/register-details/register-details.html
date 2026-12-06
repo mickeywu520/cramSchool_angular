@@ -85,10 +85,21 @@
           </div>
 
           <div class="space-y-2">
-            <label class="block text-sm md:text-base font-bold text-gray-700 dark:text-gray-300 ml-1">身分證字號 <span class="text-red-500">*</span></label>
+            <label class="block text-sm md:text-base font-bold text-gray-700 dark:text-gray-300 ml-1">學生登入帳號</label>
             <div class="relative">
               <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-xl">badge</span>
-              <input [ngModel]="s.idNumber" name="idNumber{{$index}}" (ngModelChange)="updateStudentField($index, 'idNumber', $event)" class="w-full pl-12 pr-4 py-3 md:py-3.5 lg:py-4 bg-white dark:bg-gray-800 border-none rounded-2xl bento-shadow text-sm md:text-base focus:ring-2 focus:ring-primary focus:outline-none dark:text-white placeholder:text-gray-400" placeholder="請輸入學生身分證字號" type="text"/>
+              <input [ngModel]="s.idNumber" name="idNumber{{$index}}" (ngModelChange)="updateStudentField($index, 'idNumber', $event)" maxlength="20" class="w-full pl-12 pr-4 py-3 md:py-3.5 lg:py-4 bg-white dark:bg-gray-800 border-none rounded-2xl bento-shadow text-sm md:text-base focus:ring-2 focus:ring-primary focus:outline-none dark:text-white placeholder:text-gray-400" placeholder="輸入學生登入帳號" type="text"/>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <label class="block text-sm md:text-base font-bold text-gray-700 dark:text-gray-300 ml-1">學生登入密碼</label>
+            <div class="relative">
+              <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-xl">lock</span>
+              <input [ngModel]="s.loginPassword" name="loginPassword{{$index}}" (ngModelChange)="updateStudentField($index, 'loginPassword', $event)" [type]="passwordVisible()[$index] ? 'text' : 'password'" maxlength="128" class="w-full pl-12 pr-12 py-3 md:py-3.5 lg:py-4 bg-white dark:bg-gray-800 border-none rounded-2xl bento-shadow text-sm md:text-base focus:ring-2 focus:ring-primary focus:outline-none dark:text-white placeholder:text-gray-400" placeholder="輸入學生登入密碼(至少6個字元)"/>
+              <button type="button" (click)="togglePasswordVisible($index)" class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400">
+                <span class="material-symbols-outlined">{{ passwordVisible()[$index] ? 'visibility_off' : 'visibility' }}</span>
+              </button>
             </div>
           </div>
 
