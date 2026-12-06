@@ -105,6 +105,19 @@
             </div>
           }
 
+          @if (student()?.parent_username || student()?.parent_email) {
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 rounded-2xl bg-primary/5 dark:bg-primary/10 px-4 py-3">
+              <div>
+                <p class="text-xs font-bold text-gray-500 ml-1">家長使用者名稱</p>
+                <p class="text-sm md:text-base font-bold dark:text-gray-200">{{ student()?.parent_username || '—' }}</p>
+              </div>
+              <div>
+                <p class="text-xs font-bold text-gray-500 ml-1">家長信箱</p>
+                <p class="text-sm md:text-base font-bold dark:text-gray-200 break-all">{{ student()?.parent_email || '—' }}</p>
+              </div>
+            </div>
+          }
+
           <div class="space-y-2">
             <label class="block text-sm md:text-base font-bold text-gray-700 dark:text-gray-300 ml-1">
               學生姓名 <span class="text-red-500">*</span>

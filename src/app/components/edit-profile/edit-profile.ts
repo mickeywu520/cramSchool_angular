@@ -31,6 +31,8 @@ interface StudentData {
   avatar_url?: string;
   student_number?: string;
   email: string;
+  parent_username?: string;
+  parent_email?: string;
 }
 
 const AVATAR_COLORS = [
