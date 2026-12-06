@@ -1,6 +1,7 @@
 import { Component, signal, OnInit, OnDestroy, ElementRef, AfterViewInit } from '@angular/core';
 import { RouterLink, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth.service';
 import { StudentContextService } from '../../services/student-context.service';
@@ -81,6 +82,13 @@ interface ScorePoint {
   class_average: number | null;
 }
 
+interface PunchEvent {
+  id: number;
+  occurred_at: string | null;
+  classroom: string | null;
+  event_code: string | null;
+}
+
 interface CourseScoreHistory {
   course_id: number;
   course_name: string;
@@ -97,7 +105,7 @@ const AVATAR_COLORS = [
 
 @Component({
   selector: 'app-student-profile',
-  imports: [RouterLink, CommonModule, StudentSwitcher],
+  imports: [RouterLink, CommonModule, FormsModule, StudentSwitcher],
   templateUrl: './student-profile.html',
   styleUrl: './student-profile.scss',
 })
@@ -113,6 +121,9 @@ export class StudentProfile implements OnInit, AfterViewInit, OnDestroy {
   homework = signal<HomeworkSummary[]>([]);
   announcements = signal<Announcement[]>([]);
   scoreHistory = signal<CourseScoreHistory[]>([]);
+  punchEvents = signal<PunchEvent[]>([]);
+  punchModalOpen = signal(false);
+  punchModalDate = signal('');
   private charts: Chart[] = [];
   private unsub: (() => void) | null = null;
 
@@ -347,6 +358,41 @@ export class StudentProfile implements OnInit, AfterViewInit, OnDestroy {
   logout() {
     this.auth.logout();
     this.router.navigate(['/']);
+  }
+
+  openPunchModal() {
+    const d = new Date().toISOString().slice(0, 10);
+    this.punchModalDate.set(d);
+    this.punchModalOpen.set(true);
+    this.loadPunches(d);
+  }
+
+  closePunchModal() {
+    this.punchModalOpen.set(false);
+  }
+
+  onPunchDateChange(d: string) {
+    this.punchModalDate.set(d);
+    this.loadPunches(d);
+  }
+
+  /** 當天所有簽到紀錄（含簽到機回報的教室） */
+  private async loadPunches(dateStr: string) {
+    try {
+      const rows = await lastValueFrom(
+        this.api.get<PunchEvent[]>('/student/attendance/events', {
+          punch_date: dateStr,
+          ...this.ctx.param,
+        })
+      );
+      this.punchEvents.set(rows);
+    } catch {
+      this.punchEvents.set([]);
+    }
+  }
+
+  timeOf(value: string | null): string {
+    return value ? value.slice(11, 16) : '-';
   }
 
   formatDate(dateStr: string): string {

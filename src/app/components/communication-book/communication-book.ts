@@ -52,13 +52,6 @@ interface WeeklyEntrySummary {
   is_signed: boolean;
 }
 
-interface PunchEvent {
-  id: number;
-  occurred_at: string | null;
-  classroom: string | null;
-  event_code: string | null;
-}
-
 @Component({
   selector: 'app-communication-book',
   imports: [RouterLink, CommonModule, FormsModule, StudentSwitcher],
@@ -80,9 +73,6 @@ export class CommunicationBook implements OnInit, OnDestroy {
 
   selectedDate = signal('');
   selectedEntries = signal<SessionEntry[]>([]);
-  punchEvents = signal<PunchEvent[]>([]);
-  punchModalOpen = signal(false);
-  punchModalDate = signal('');
 
   constructor(public api: ApiService, public auth: AuthService, public ctx: StudentContextService, private router: Router) {}
 
@@ -154,41 +144,6 @@ export class CommunicationBook implements OnInit, OnDestroy {
     } finally {
       this.loading.set(false);
     }
-  }
-
-  openPunchModal() {
-    const d = this.punchModalDate() || this.selectedDate() || new Date().toISOString().slice(0, 10);
-    this.punchModalDate.set(d);
-    this.punchModalOpen.set(true);
-    this.loadPunches(d);
-  }
-
-  closePunchModal() {
-    this.punchModalOpen.set(false);
-  }
-
-  onPunchDateChange(d: string) {
-    this.punchModalDate.set(d);
-    this.loadPunches(d);
-  }
-
-  /** 當天所有簽到紀錄（含簽到機回報的教室） */
-  private async loadPunches(dateStr: string) {
-    try {
-      const rows = await lastValueFrom(
-        this.api.get<PunchEvent[]>('/student/attendance/events', {
-          punch_date: dateStr,
-          ...this.ctx.param,
-        })
-      );
-      this.punchEvents.set(rows);
-    } catch {
-      this.punchEvents.set([]);
-    }
-  }
-
-  timeOf(value: string | null): string {
-    return value ? value.slice(11, 16) : '-';
   }
 
   async signEntry(entryId: number) {
