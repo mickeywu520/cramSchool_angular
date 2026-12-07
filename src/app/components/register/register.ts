@@ -1,6 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { lastValueFrom } from 'rxjs';
+import { ApiService } from '../../services/api.service';
 import { AuthService } from '../../services/auth.service';
 import { DialogService } from '../../services/dialog.service';
 import { apiErrorMessage } from '../../utils/api-error';
@@ -32,6 +34,7 @@ export class Register {
   constructor(
     private router: Router,
     private auth: AuthService,
+    private api: ApiService,
   ) {
     const saved = localStorage.getItem(REMEMBERED_LOGIN_KEY);
     if (saved) {
@@ -56,11 +59,15 @@ export class Register {
     this.showRegConfirm.update(v => !v);
   }
 
-  goToRegisterDetails() {
+  async goToRegisterDetails() {
     const username = this.regUsername().trim();
     const password = this.regPassword();
     const confirm = this.regConfirm();
 
+    if (!username) {
+      this.dialog.error('請填寫使用者名稱');
+      return;
+    }
     if (!password || !confirm) {
       this.dialog.error('請填寫密碼');
       return;
@@ -71,6 +78,19 @@ export class Register {
     }
     if (password !== confirm) {
       this.dialog.error('兩次輸入的密碼不一致');
+      return;
+    }
+
+    try {
+      const res = await lastValueFrom(
+        this.api.get<{ available: boolean }>('/auth/check-username', { username })
+      );
+      if (!res.available) {
+        this.dialog.error('此使用者名稱已被使用');
+        return;
+      }
+    } catch (err: any) {
+      this.dialog.error(apiErrorMessage(err, '無法檢查使用者名稱，請稍後再試'));
       return;
     }
 

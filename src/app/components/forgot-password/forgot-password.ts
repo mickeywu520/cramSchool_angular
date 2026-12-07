@@ -22,7 +22,7 @@ export class ForgotPassword {
   async submit() {
     const identifier = this.identifier().trim();
     if (!identifier) {
-      this.dialog.error('請輸入信箱或帳號名稱');
+      this.dialog.error('請輸入信箱或使用者名稱');
       return;
     }
 

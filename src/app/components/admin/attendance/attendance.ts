@@ -13,6 +13,7 @@ interface PunchEvent {
 interface StudentPunch {
   student_id: number;
   student_name: string;
+  remark: string | null;
   punch_count: number;
   first_punch: string | null;
   last_punch: string | null;

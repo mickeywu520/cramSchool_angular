@@ -125,19 +125,19 @@ export class RegisterDetails implements OnInit {
     for (let i = 0; i < list.length; i++) {
       const account = list[i].idNumber.trim();
       const password = list[i].loginPassword;
-      if (account && !password) {
-        this.dialog.error(`第 ${i + 1} 位學生的登入密碼不得為空`);
-        return;
-      }
-      if (!account && password) {
+      if (!account) {
         this.dialog.error(`第 ${i + 1} 位學生的登入帳號不得為空`);
         return;
       }
-      if (password && password.length < 6) {
+      if (!password) {
+        this.dialog.error(`第 ${i + 1} 位學生的登入密碼不得為空`);
+        return;
+      }
+      if (password.length < 6) {
         this.dialog.error(`第 ${i + 1} 位學生的登入密碼至少 6 個字元`);
         return;
       }
-      if (password && password === account) {
+      if (password === account) {
         this.dialog.error(`第 ${i + 1} 位學生的登入密碼不可與帳號相同`);
         return;
       }
@@ -153,8 +153,8 @@ export class RegisterDetails implements OnInit {
         school: s.school,
         grade: s.grade,
         class_name: s.className || null,
-        id_number: s.idNumber.trim() || null,
-        login_password: s.loginPassword || null,
+        id_number: s.idNumber.trim(),
+        login_password: s.loginPassword,
       }));
 
       await lastValueFrom(

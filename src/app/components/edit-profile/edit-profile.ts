@@ -114,19 +114,19 @@ export class EditProfile implements OnInit, OnDestroy {
       return;
     }
     const account = this.childForm.id_number.trim();
-    if (account && !this.childForm.login_password) {
-      this.dialog.error('學生登入密碼不得為空');
-      return;
-    }
-    if (!account && this.childForm.login_password) {
+    if (!account) {
       this.dialog.error('學生登入帳號不得為空');
       return;
     }
-    if (this.childForm.login_password && this.childForm.login_password.length < 6) {
+    if (!this.childForm.login_password) {
+      this.dialog.error('學生登入密碼不得為空');
+      return;
+    }
+    if (this.childForm.login_password.length < 6) {
       this.dialog.error('學生登入密碼至少 6 個字元');
       return;
     }
-    if (this.childForm.login_password && this.childForm.login_password === account) {
+    if (this.childForm.login_password === account) {
       this.dialog.error('學生登入密碼不可與帳號相同');
       return;
     }
@@ -135,8 +135,8 @@ export class EditProfile implements OnInit, OnDestroy {
       const created = await lastValueFrom(
         this.api.post<StudentData>('/student/children', {
           ...this.childForm,
-          id_number: account || null,
-          login_password: this.childForm.login_password || null,
+          id_number: account,
+          login_password: this.childForm.login_password,
           class_name: this.childForm.class_name || null,
         })
       );
@@ -230,15 +230,15 @@ export class EditProfile implements OnInit, OnDestroy {
       return;
     }
     const account = this.idNumber().trim();
-    if (account && account !== this.originalAccount() && !this.loginPassword()) {
-      this.dialog.error('學生登入密碼不得為空');
-      return;
-    }
-    if (!account && this.loginPassword()) {
+    if (!account) {
       this.dialog.error('學生登入帳號不得為空');
       return;
     }
-    if (this.loginPassword() && this.loginPassword() === this.idNumber().trim()) {
+    if (account !== this.originalAccount() && !this.loginPassword()) {
+      this.dialog.error('學生登入密碼不得為空');
+      return;
+    }
+    if (this.loginPassword() && this.loginPassword() === account) {
       this.dialog.error('學生登入密碼不可與帳號相同');
       return;
     }

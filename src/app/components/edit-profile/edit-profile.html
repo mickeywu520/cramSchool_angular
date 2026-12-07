@@ -372,12 +372,12 @@
                     class="w-full mt-1 px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm dark:text-white focus:ring-2 focus:ring-primary focus:outline-none"/>
                 </div>
                 <div>
-                  <label class="text-xs font-bold text-gray-500">學生登入帳號</label>
+                  <label class="text-xs font-bold text-gray-500">學生登入帳號 <span class="text-red-500">*</span></label>
                   <input [(ngModel)]="childForm.id_number" name="child_id_number" maxlength="20" placeholder="輸入學生登入帳號"
                     class="w-full mt-1 px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm dark:text-white focus:ring-2 focus:ring-primary focus:outline-none"/>
                 </div>
                 <div>
-                  <label class="text-xs font-bold text-gray-500">學生登入密碼</label>
+                  <label class="text-xs font-bold text-gray-500">學生登入密碼 <span class="text-red-500">*</span></label>
                   <div class="relative">
                     <input [(ngModel)]="childForm.login_password" name="child_login_password" maxlength="128" [type]="showChildPassword() ? 'text' : 'password'" placeholder="輸入學生登入密碼(至少6個字元)"
                       class="w-full mt-1 pl-3 pr-10 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm dark:text-white focus:ring-2 focus:ring-primary focus:outline-none"/>
