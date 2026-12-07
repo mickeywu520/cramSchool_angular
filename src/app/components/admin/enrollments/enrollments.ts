@@ -117,8 +117,9 @@ export class AdminEnrollments implements OnInit {
   async selectCourse(courseId: number | null) {
     if (!courseId) return;
     this.selectedCourseId.set(courseId);
-    this.loadEnrollments(courseId);
-    this.loadAvailableStudents(courseId);
+    // 先載入選課，再用最新名單算可加入的學生（否則會用到上一門課的名單）
+    await this.loadEnrollments(courseId);
+    await this.loadAvailableStudents(courseId);
   }
 
   async loadEnrollments(courseId: number) {

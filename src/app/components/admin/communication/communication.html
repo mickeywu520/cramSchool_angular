@@ -104,6 +104,13 @@
       </div>
     }
 
+    @if (noRecordWarning()) {
+      <div class="bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 px-4 py-3 rounded-lg text-sm flex items-center gap-2">
+        <span class="material-symbols-outlined text-lg">info</span>
+        <span>{{ noRecordWarning() }}</span>
+      </div>
+    }
+
     <!-- Loading -->
     @if (loading()) {
       <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-8 text-center text-gray-400 text-sm">

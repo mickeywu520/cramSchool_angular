@@ -5,6 +5,7 @@ import { ApiService } from '../../../services/api.service';
 import { DialogService } from '../../../services/dialog.service';
 import { apiErrorMessage } from '../../../utils/api-error';
 import { lastValueFrom } from 'rxjs';
+import { todayTaipei } from '../../../utils/date';
 
 const WEEKDAY_NAMES = ['日', '一', '二', '三', '四', '五', '六'];
 
@@ -121,12 +122,13 @@ export class AdminCommunication implements OnInit, OnDestroy {
   branches = signal<Branch[]>([]);
   selectedBranchId = signal<number | null>(null);
   courses = signal<Course[]>([]);
-  filterDate = signal(new Date().toISOString().slice(0, 10));
+  filterDate = signal(todayTaipei());
+  noRecordWarning = signal('');
   hideStopped = signal(true);
 
   selectedCourse = signal<Course | null>(null);
   sessionId: number | null = null;
-  entryDate = signal(new Date().toISOString().slice(0, 10));
+  entryDate = signal(todayTaipei());
   tutoringThreshold = signal<number | null>(null);
   classProgress = signal('');
   classHomework = signal('');
@@ -146,6 +148,7 @@ export class AdminCommunication implements OnInit, OnDestroy {
   saving = signal(false);
   loading = signal(false);
   private readonly dialog = inject(DialogService);
+  private draftBaseline = '';
   error = signal('');
 
   /** 目前選擇的上課日期若不在該課程的排課日或課程期間內，回傳提示文字（否則空字串）。 */
@@ -288,6 +291,7 @@ export class AdminCommunication implements OnInit, OnDestroy {
     this.classProgress.set('');
     this.classHomework.set('');
     this.classExamScope.set('');
+    this.classExamToday.set('');
     this.classAnnouncements.set('');
   }
 
@@ -304,11 +308,24 @@ export class AdminCommunication implements OnInit, OnDestroy {
       const today = this.entryDate();
       const match = sessions.find((s: any) => s.entry_date === today);
       if (match) {
+        this.noRecordWarning.set('');
         await this.loadSession(match.id);
       } else {
+        // 切到沒有聯絡簿的日期時必須放掉上一個 sessionId，
+        // 否則 30 秒自動暫存會把上一筆聯絡簿改成這個日期、蓋掉它的名單（12/08 回報）
+        this.sessionId = null;
+        this.resetClassFields();
+        this.examColumns.set([]);
+        // 過去日期沒有紀錄時，畫面只能是「目前」選課名單，先講清楚避免誤會
+        this.noRecordWarning.set(
+          today < todayTaipei()
+            ? '此日期尚無聯絡簿紀錄，下方名單為目前選課學生；儲存後即固定。'
+            : ''
+        );
         await this.loadStudentsList();
       }
     } catch {
+      this.sessionId = null;
       await this.loadStudentsList();
     } finally {
       this.loading.set(false);
@@ -358,10 +375,14 @@ export class AdminCommunication implements OnInit, OnDestroy {
         makeup_start: s.makeup_start || '',
         makeup_end: s.makeup_end || '',
       }));
-      // 既有 session 可能是先前建立（含簽到自動建立）的快照，
-      // 之後才選課的學生不會在名單內；併入目前課程的即時選課名單，避免漏人。
-      await this.appendMissingEnrolled(rows);
+      // 過去日期或已簽核 → 名單固定（不再併入後來選課的學生）
+      // 今天／未來 → 補上目前 active 選課但還沒在名單裡的學生（12/08 客戶確認）
+      const frozen = data.entry_date < todayTaipei() || data.students.some(s => s.parent_signed);
+      if (!frozen) {
+        await this.appendMissingEnrolled(rows);
+      }
       this.students.set(rows);
+      this.draftBaseline = this.snapshot();
     } catch {
       this.error.set('無法載入聯絡簿記錄');
     }
@@ -446,9 +467,11 @@ export class AdminCommunication implements OnInit, OnDestroy {
         this.api.get<any[]>('/admin/students', { course_id: course.id })
       );
       this.students.set(list.map(s => this.blankStudentRow(s)));
+      this.draftBaseline = this.snapshot();
     } catch {
       this.error.set('無法載入學生列表');
       this.students.set([]);
+      this.draftBaseline = this.snapshot();
     }
   }
 
@@ -606,6 +629,8 @@ export class AdminCommunication implements OnInit, OnDestroy {
         );
         this.sessionId = created.id;
       }
+      this.noRecordWarning.set('');
+      this.draftBaseline = JSON.stringify(payload);
       this.dialog.success('聯絡簿記錄已儲存！');
     } catch (err: any) {
       this.error.set(apiErrorMessage(err, '儲存失敗，請稍後再試'));
@@ -647,20 +672,28 @@ export class AdminCommunication implements OnInit, OnDestroy {
   async saveDraft() {
     if (!this.selectedCourse() || this.saving()) return;
     if (this.dateWarning()) return; // 非排課日不自動暫存，避免建立無效紀錄
+    const payload = this.buildPayload();
+    // 沒有任何改動就不寫：單純切換日期查看時，不該建立/覆寫聯絡簿
+    if (JSON.stringify(payload) === this.draftBaseline) return;
     this.saving.set(true);
     try {
-      const payload = this.buildPayload();
       if (this.sessionId) {
         await lastValueFrom(this.api.put(`/admin/communication-sessions/${this.sessionId}`, payload));
       } else {
         const created = await lastValueFrom(this.api.post<any>('/admin/communication-sessions', payload));
         this.sessionId = created.id;
+        this.noRecordWarning.set('');
       }
+      this.draftBaseline = JSON.stringify(payload);
     } catch {
       // silent
     } finally {
       this.saving.set(false);
     }
+  }
+
+  private snapshot(): string {
+    return JSON.stringify(this.buildPayload());
   }
 
   private buildPayload() {

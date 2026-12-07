@@ -7,6 +7,7 @@ import { AuthService } from '../../services/auth.service';
 import { StudentContextService } from '../../services/student-context.service';
 import { StudentSwitcher } from '../student-switcher/student-switcher';
 import { lastValueFrom } from 'rxjs';
+import { todayTaipei } from '../../utils/date';
 
 interface StudentInfo {
   id: number;
@@ -77,7 +78,7 @@ export class CommunicationBook implements OnInit, OnDestroy {
   constructor(public api: ApiService, public auth: AuthService, public ctx: StudentContextService, private router: Router) {}
 
   ngOnInit() {
-    this.selectedDate.set(new Date().toISOString().slice(0, 10));
+    this.selectedDate.set(todayTaipei());
     this.init();
   }
 
@@ -99,7 +100,7 @@ export class CommunicationBook implements OnInit, OnDestroy {
     this.loading.set(true);
     this.error.set('');
     try {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = todayTaipei();
       const [entriesRes, weeklyRes] = await Promise.all([
         lastValueFrom(
           this.api.get<{ student: StudentInfo; entries: SessionEntry[] }>('/communication/entries', {
