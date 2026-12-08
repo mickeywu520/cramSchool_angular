@@ -208,7 +208,7 @@
             @for (s of otherResults(); track s.id) {
               <button (click)="pickOtherStudent(s)" type="button"
                 class="px-3 py-1.5 text-xs font-bold rounded-lg border border-primary/40 text-primary hover:bg-primary/10">
-                {{ s.student_name }}@if (s.grade) { · {{ s.grade }} }
+                {{ s.student_name }}@if (s.remark) {（{{ s.remark }}）}@if (s.grade) { · {{ s.grade }} }
               </button>
             }
           </div>
@@ -216,7 +216,7 @@
 
         @if (otherPicked(); as picked) {
           <div class="p-3 rounded-lg bg-primary/5 border border-primary/20 space-y-2">
-            <p class="text-sm font-bold text-gray-800 dark:text-gray-200">補登：{{ picked.student_name }}</p>
+            <p class="text-sm font-bold text-gray-800 dark:text-gray-200">補登：{{ picked.student_name }}@if (picked.remark) {（{{ picked.remark }}）}</p>
             <div class="flex items-center gap-2 flex-wrap">
               <input type="time" [ngModel]="manualTime()" (ngModelChange)="manualTime.set($event)"
                 class="px-2 py-1 text-xs rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 dark:text-white focus:ring-1 focus:ring-primary focus:outline-none"/>

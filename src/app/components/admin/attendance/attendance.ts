@@ -40,6 +40,7 @@ interface BranchOption {
 interface StudentOption {
   id: number;
   student_name: string;
+  remark: string | null;
   grade: string | null;
 }
 
