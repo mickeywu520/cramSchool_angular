@@ -221,12 +221,9 @@ export class CommunicationBook implements OnInit, OnDestroy {
     return `${d.getMonth() + 1}月${d.getDate()}日`;
   }
 
-  /** 每筆成績（主分數 + 各自訂欄位） */
+  /** 每筆成績（自訂考試欄位；舊資料沒有欄位才退回主分數） */
   examScores(entry: SessionEntry): { label: string; score: number }[] {
     const list: { label: string; score: number }[] = [];
-    if (entry.exam_score != null) {
-      list.push({ label: '分數', score: entry.exam_score });
-    }
     const custom = entry.custom_scores || {};
     const keys = Object.keys(custom).sort();
     for (const k of keys) {
@@ -234,6 +231,9 @@ export class CommunicationBook implements OnInit, OnDestroy {
       if (v != null && !isNaN(v)) {
         list.push({ label: k, score: v });
       }
+    }
+    if (list.length === 0 && entry.exam_score != null) {
+      list.push({ label: '分數', score: entry.exam_score });
     }
     return list;
   }

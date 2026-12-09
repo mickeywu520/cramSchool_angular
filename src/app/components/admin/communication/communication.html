@@ -135,11 +135,6 @@
           <div>
             <label class="text-xs font-bold text-gray-500">平均分數</label>
             <div class="mt-1 space-y-1">
-              <div class="text-sm font-bold text-gray-700 dark:text-gray-300">
-                @if (avgExamScore() !== null) {
-                  考試分數：{{ avgExamScore() }}
-                }
-              </div>
               @for (col of examColumns(); track col.name) {
                 <div class="text-sm font-bold text-gray-700 dark:text-gray-300">
                   {{ col.name }}：{{ avgCustomScore(col.name) }}
@@ -240,7 +235,6 @@
             <thead>
               <tr class="bg-gray-50 dark:bg-gray-700/50">
                 <th class="sticky left-0 bg-gray-50 dark:bg-gray-700/50 z-10 px-3 py-2 text-xs font-bold text-gray-500 text-left whitespace-nowrap border-b border-gray-200 dark:border-gray-600 min-w-[100px]">姓名</th>
-                <th class="px-3 py-2 text-xs font-bold text-gray-500 text-center whitespace-nowrap border-b border-gray-200 dark:border-gray-600 min-w-[80px]">考試分數</th>
                 @for (col of examColumns(); track col.name) {
                   <th class="px-3 py-2 text-xs font-bold text-gray-500 text-center whitespace-nowrap border-b border-gray-200 dark:border-gray-600 min-w-[90px]">
                     <div class="flex items-center justify-center gap-1">
@@ -275,7 +269,7 @@
               @for (s of students(); track s.student_id) {
                 <tr class="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/30" [class.row-on-leave]="isOnLeave(s)">
                   <td class="sticky left-0 bg-white dark:bg-gray-800 z-10 px-3 py-2 text-sm font-bold text-gray-800 dark:text-gray-200 border-b border-gray-100 dark:border-gray-700">
-                    {{ s.student_name }}
+                    {{ s.student_name }}@if (s.remark) {<span class="text-xs font-normal text-gray-500 dark:text-gray-400">（{{ s.remark }}）</span>}
                     @if (leaveBadge(s); as badge) {
                       <span class="block mt-0.5 text-[10px] font-bold"
                         [class]="isOnLeave(s) ? 'text-red-500' : 'text-orange-500'">{{ badge }}</span>
@@ -284,17 +278,11 @@
                       <span class="block text-[10px] font-medium text-accent-gold">{{ mk }}</span>
                     }
                   </td>
-                  <!-- 考試分數 -->
-                  <td class="px-3 py-2 border-b border-gray-100 dark:border-gray-700">
-                    <input [disabled]="isOnLeave(s)" type="number" [(ngModel)]="s.exam_score" [name]="'exam_' + s.student_id"
-                      (ngModelChange)="onExamScoreChange()"
-                      (keydown)="onExamScoreKeydown($event)"
-                      class="no-spinner exam-score-input w-16 px-1 py-1 text-xs text-center rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 focus:ring-1 focus:ring-primary focus:outline-none dark:text-white"/>
-                  </td>
                   <!-- 自訂考試列 -->
                   @for (col of examColumns(); track col.name) {
                     <td class="px-3 py-2 text-center border-b border-gray-100 dark:border-gray-700">
-                      <input [disabled]="isOnLeave(s)" type="number" [(ngModel)]="s.custom_scores[col.name]"
+                      <input [disabled]="isOnLeave(s)" type="number" [ngModel]="s.custom_scores[col.name]"
+                        (ngModelChange)="s.custom_scores[col.name] = $event; onExamScoreChange()"
                         [name]="'cs_' + s.student_id + '_' + col.name"
                         (keydown)="onExamScoreKeydown($event)"
                         class="no-spinner exam-score-input w-16 px-1 py-1 text-xs text-center rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 focus:ring-1 focus:ring-primary focus:outline-none dark:text-white"/>
@@ -423,10 +411,10 @@
             class="px-6 py-2.5 rounded-lg text-sm font-bold text-white bg-primary hover:bg-primary/90 disabled:opacity-50 transition-all flex items-center gap-2">
             @if (saving()) {
               <span class="material-symbols-outlined animate-spin text-lg">refresh</span>
-              儲存中...
+              發送中...
             } @else {
               <span class="material-symbols-outlined text-lg">save</span>
-              {{ sessionId ? '更新' : '建立' }}聯絡簿
+              發送聯絡簿
             }
           </button>
         </div>

@@ -56,7 +56,7 @@
         <tbody>
           @for (row of filtered(); track row.id) {
             <tr class="border-b border-gray-100 dark:border-gray-700/50 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors">
-              <td class="px-4 py-3 font-medium text-gray-900 dark:text-white">{{ row.student_name || '—' }}</td>
+              <td class="px-4 py-3 font-medium text-gray-900 dark:text-white">{{ row.student_name || '—' }}@if (row.remark) {<span class="text-xs font-normal text-gray-500 dark:text-gray-400">（{{ row.remark }}）</span>}</td>
               <td class="px-4 py-3 text-gray-600 dark:text-gray-400">{{ row.course_name || '未指定' }}</td>
               <td class="px-4 py-3 text-gray-600 dark:text-gray-400 whitespace-nowrap">{{ formatDate(row.leave_date) }}</td>
               <td class="px-4 py-3 whitespace-nowrap">
@@ -163,7 +163,7 @@
           </div>
           @if (rejectTarget(); as t) {
             <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
-              {{ t.student_name || '學生' }} · {{ t.course_name || '未指定課程' }} · 請假 {{ formatDate(t.leave_date) }}
+              {{ t.student_name || '學生' }}@if (t.remark) {（{{ t.remark }}）} · {{ t.course_name || '未指定課程' }} · 請假 {{ formatDate(t.leave_date) }}
               @if (t.requested_makeup_date) {
                 <span class="block text-accent-gold font-medium mt-1">希望補課：{{ requestedMakeup(t) }}</span>
               }
@@ -217,7 +217,7 @@
           </div>
           @if (makeupTarget(); as t) {
             <p class="text-sm text-gray-500 dark:text-gray-400 mb-5">
-              {{ t.student_name || '學生' }} · {{ t.course_name || '未指定課程' }} · 原請假 {{ formatDate(t.leave_date) }}
+              {{ t.student_name || '學生' }}@if (t.remark) {（{{ t.remark }}）} · {{ t.course_name || '未指定課程' }} · 原請假 {{ formatDate(t.leave_date) }}
             </p>
           }
 

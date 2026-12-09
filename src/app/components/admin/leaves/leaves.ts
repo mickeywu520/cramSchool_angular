@@ -15,6 +15,7 @@ interface LeaveRow {
   status: string;
   course_name: string | null;
   student_name: string | null;
+  remark?: string | null;
   requested_room_id: number | null;
   requested_room_code: string | null;
   requested_makeup_date: string | null;

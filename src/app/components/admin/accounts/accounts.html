@@ -87,7 +87,7 @@
                   <div class="space-y-2">
                     @for (s of a.students; track s.id) {
                       <div class="flex items-center gap-3 text-xs flex-wrap">
-                        <span class="font-bold text-gray-700 dark:text-gray-200">{{ s.student_name }}</span>
+                        <span class="font-bold text-gray-700 dark:text-gray-200">{{ s.student_name }}@if (s.remark) {<span class="font-normal text-gray-500 dark:text-gray-400">（{{ s.remark }}）</span>}</span>
                         <span class="text-gray-400">{{ s.grade || '-' }}</span>
                         @if (s.id_number) { <span class="text-gray-400">{{ s.id_number }}</span> }
                         <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300">{{ s.followup_status || '-' }}</span>

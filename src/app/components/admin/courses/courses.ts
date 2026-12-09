@@ -101,7 +101,7 @@ export class AdminCourses implements OnInit {
   dragMouseX = 0;
   dragMouseY = 0;
   deleteTarget = signal<Course | null>(null);
-  deleteStudents = signal<{ id: number; name: string }[]>([]);
+  deleteStudents = signal<{ id: number; name: string; remark?: string | null }[]>([]);
   deleteLoading = signal(false);
 
   hourOptions = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
@@ -398,7 +398,7 @@ export class AdminCourses implements OnInit {
         this.api.get<any[]>('/admin/enrollments', { course_id: String(course.id) })
       );
       const active = (enrollments || []).filter(e => e.status === 'active');
-      this.deleteStudents.set(active.map(e => ({ id: e.student_id, name: e.student_name })));
+      this.deleteStudents.set(active.map(e => ({ id: e.student_id, name: e.student_name, remark: e.remark })));
       this.deleteTarget.set(course);
       this.deleteLoading.set(false);
     } catch {

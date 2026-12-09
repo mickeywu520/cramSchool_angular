@@ -6,7 +6,7 @@ import { tap } from 'rxjs/operators';
 import { firstValueFrom } from 'rxjs';
 import { SessionService } from './session.service';
 import { StudentContextService } from './student-context.service';
-import { isTokenExpired } from '../utils/jwt';
+import { isTokenExpired, decodeJwtPayload } from '../utils/jwt';
 
 export interface UserInfo {
   id: number;
@@ -64,7 +64,7 @@ export class AuthService {
     if (!refreshToken) return; // 沒有任何 session，交給 guard 導向登入頁
     const accessToken = localStorage.getItem('access_token');
     if (accessToken && !isTokenExpired(accessToken, 60)) return; // access 仍有效，直接用
-    if (this.isBackendUser) {
+    if (this.canUseAdmin) {
       // 後台人員：不主動續命，直接顯示逾時
       this.session.showExpired();
       return;
@@ -115,6 +115,14 @@ export class AuthService {
     this.router.navigate(['/register']);
   }
 
+  /** 後台人員 access token 剩餘秒數；未登入、非後台或無法解析回 null */
+  backendTokenSecondsLeft(): number | null {
+    if (!this.canUseAdmin) return null;
+    const payload = decodeJwtPayload(localStorage.getItem('access_token'));
+    if (!payload || typeof payload.exp !== 'number') return null;
+    return payload.exp - Date.now() / 1000;
+  }
+
   get isLoggedIn(): boolean {
     return !!localStorage.getItem('access_token');
   }
@@ -128,12 +136,6 @@ export class AuthService {
   get canUseAdmin(): boolean {
     const role = this.currentUser()?.role;
     return role === 'admin' || role === 'maintainer' || role === 'user' || role === 'teacher';
-  }
-
-  /** 後台管理角色：admin / maintainer / user。這些角色不做靜默續命，過期即登出。 */
-  get isBackendUser(): boolean {
-    const role = this.currentUser()?.role;
-    return role === 'admin' || role === 'maintainer' || role === 'user';
   }
 
   /** 是否為「學生」以學生登入帳號登入（學生專屬帳號） */

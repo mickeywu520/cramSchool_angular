@@ -336,7 +336,7 @@
           @for (s of deleteStudents(); track s.id) {
             <div class="px-3 py-2 text-sm flex items-center gap-2">
               <span class="material-symbols-outlined text-base text-gray-400">person</span>
-              {{ s.name }}
+              {{ s.name }}@if (s.remark) {<span class="text-xs text-gray-400">（{{ s.remark }}）</span>}
             </div>
           }
         </div>

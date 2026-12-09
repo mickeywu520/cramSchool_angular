@@ -8,6 +8,7 @@ import { lastValueFrom } from 'rxjs';
 interface AccountStudent {
   id: number;
   student_name: string;
+  remark?: string | null;
   id_number: string | null;
   grade: string | null;
   followup_status: string | null;

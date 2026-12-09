@@ -1,6 +1,6 @@
 export const environment = {
   production: true,
-  version: '2.5.3',
+  version: '2.5.4',
   apiUrl: 'https://api.hsedu.com.tw/api/v1',
   firebase: {
     apiKey: 'AIzaSyBWHj8Ia3kcJpzI-383guRYVEt4BlEWOfc',

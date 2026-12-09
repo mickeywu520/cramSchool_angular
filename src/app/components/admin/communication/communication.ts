@@ -25,6 +25,7 @@ interface Course {
 interface StudentRow {
   student_id: number;
   student_name: string;
+  remark?: string | null;
   arrival_time: string;
   departure_time: string;
   progress: string;
@@ -37,7 +38,7 @@ interface StudentRow {
   homework_workbook: string;
   vocab: string;
   exam_score: number | null;
-  custom_scores: Record<string, number>;
+  custom_scores: Record<string, number | null>;
   tutoring_attendance: boolean;
   reschedule_date: string;
   notes: string;
@@ -74,6 +75,7 @@ interface SessionData {
 interface StudentRowResponse {
   student_id: number;
   student_name: string;
+  remark: string | null;
   arrival_time: string | null;
   departure_time: string | null;
   progress: string | null;
@@ -86,7 +88,7 @@ interface StudentRowResponse {
   homework_workbook: string | null;
   vocab: string | null;
   exam_score: number | null;
-  custom_scores: Record<string, number>;
+  custom_scores: Record<string, number | null>;
   tutoring_attendance: boolean;
   reschedule_date: string | null;
   notes: string | null;
@@ -349,6 +351,7 @@ export class AdminCommunication implements OnInit, OnDestroy {
       const rows: StudentRow[] = data.students.map(s => ({
         student_id: s.student_id,
         student_name: s.student_name,
+        remark: s.remark,
         arrival_time: s.arrival_time || '',
         departure_time: s.departure_time || '',
         progress: s.progress || '',
@@ -411,10 +414,11 @@ export class AdminCommunication implements OnInit, OnDestroy {
     return `補 ${day}${room}${time}`;
   }
 
-  private blankStudentRow(s: { id: number; student_name: string }): StudentRow {
+  private blankStudentRow(s: { id: number; student_name: string; remark?: string | null }): StudentRow {
     return {
       student_id: s.id,
       student_name: s.student_name,
+      remark: s.remark ?? null,
       arrival_time: '',
       departure_time: '',
       progress: '',
@@ -492,13 +496,22 @@ export class AdminCommunication implements OnInit, OnDestroy {
   recalcTutoring() {
     const threshold = this.tutoringThreshold();
     this.students.update(list =>
-      list.map(s => ({
-        ...s,
-        tutoring_attendance: s.exam_score != null && threshold != null
-          ? s.exam_score < threshold
-          : false,
-      }))
+      list.map(s => {
+        const score = this.firstExamScore(s);
+        return {
+          ...s,
+          tutoring_attendance: score != null && threshold != null
+            ? score < threshold
+            : false,
+        };
+      })
     );
+  }
+
+  /** 輔導標準以第一個考試欄位為主（12/09 客戶需求） */
+  private firstExamScore(s: StudentRow): number | null {
+    const col = this.examColumns()[0]?.name;
+    return col ? (s.custom_scores[col] ?? null) : null;
   }
 
   onExamScoreChange() {
@@ -506,6 +519,11 @@ export class AdminCommunication implements OnInit, OnDestroy {
   }
 
   onExamScoreKeydown(event: KeyboardEvent) {
+    // type=number 仍可輸入 e/E/+/-，一律擋掉，只留數字
+    if (['e', 'E', '+', '-'].includes(event.key)) {
+      event.preventDefault();
+      return;
+    }
     if (event.key === 'Enter' || event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
     } else {
@@ -516,14 +534,14 @@ export class AdminCommunication implements OnInit, OnDestroy {
     const studentList = this.students();
     const columns = this.examColumns();
     const numStudents = studentList.length;
-    const numCols = 1 + columns.length; // exam_score + custom columns
+    const numCols = columns.length; // 只剩自訂欄位，固定考試分數已移除
     if (numStudents === 0 || numCols === 0) return;
 
     const allInputs = document.querySelectorAll<HTMLInputElement>('.exam-score-input');
     const currentIdx = Array.from(allInputs).indexOf(current);
     if (currentIdx === -1) return;
 
-    // DOM order: group by student, each student has exam_score + custom cols
+    // DOM order: group by student, each student has custom cols
     // So currentIdx = row * numCols + col
     const col = currentIdx % numCols;
     const row = Math.floor(currentIdx / numCols);
@@ -576,7 +594,10 @@ export class AdminCommunication implements OnInit, OnDestroy {
 
   addExamColumn() {
     const name = this.newColumnName().trim();
-    if (!name) return;
+    if (!name) {
+      this.dialog.error('請先輸入考試欄位名稱');
+      return;
+    }
     const existing = this.examColumns();
     if (existing.some(c => c.name === name)) {
       this.error.set('欄位名稱已存在');
@@ -586,9 +607,6 @@ export class AdminCommunication implements OnInit, OnDestroy {
       ...list,
       { name, display_order: list.length },
     ]);
-    this.students.update(list =>
-      list.map(s => ({ ...s, custom_scores: { ...s.custom_scores, [name]: 0 } }))
-    );
     this.newColumnName.set('');
     this.error.set('');
   }
@@ -721,7 +739,7 @@ export class AdminCommunication implements OnInit, OnDestroy {
         homework_material: s.homework_material || null,
         homework_workbook: s.homework_workbook || null,
         vocab: s.vocab || null,
-        exam_score: s.exam_score,
+        exam_score: this.firstExamScore(s),
         custom_scores: s.custom_scores,
         tutoring_attendance: s.tutoring_attendance,
         reschedule_date: s.reschedule_date || null,
@@ -732,12 +750,6 @@ export class AdminCommunication implements OnInit, OnDestroy {
 
   trackByStudent(index: number, s: StudentRow): number {
     return s.student_id;
-  }
-
-  /** 計算考試分數平均（僅算有值的學生） */
-  avgExamScore(): number | null {
-    const scores = this.students().map(s => s.exam_score).filter(v => v != null) as number[];
-    return scores.length > 0 ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length * 10) / 10 : null;
   }
 
   /** 計算自訂考試列平均 */
