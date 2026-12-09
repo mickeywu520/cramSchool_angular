@@ -65,8 +65,8 @@ export class AuthService {
     const accessToken = localStorage.getItem('access_token');
     if (accessToken && !isTokenExpired(accessToken, 60)) return; // access 仍有效，直接用
     if (this.canUseAdmin) {
-      // 後台人員：不主動續命，直接顯示逾時
-      this.session.showExpired();
+      // 後台人員：只在 access token 真的過期時登出；剩不到 60 秒但還有效，交給續命彈窗
+      if (isTokenExpired(accessToken)) this.session.showExpired();
       return;
     }
     try {

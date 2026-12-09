@@ -1,8 +1,10 @@
 import { Component, OnDestroy, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { SessionService } from './services/session.service';
 import { AuthService } from './services/auth.service';
 import { AppDialog } from './components/dialog/dialog';
+import { isTokenExpired } from './utils/jwt';
 
 @Component({
   selector: 'app-root',
@@ -16,13 +18,24 @@ export class App implements OnDestroy {
   renewPrompt = signal<'warn' | 'final' | null>(null);
   private warnDismissed = false;
   private finalDismissed = false;
+  private promptedToken: string | null = null;
   private timer = setInterval(() => this.checkToken(), 10000);
 
-  constructor(protected session: SessionService, private auth: AuthService) {}
+  constructor(protected session: SessionService, private auth: AuthService) {
+    window.addEventListener('storage', this.onStorage);
+  }
 
   ngOnDestroy() {
     clearInterval(this.timer);
+    window.removeEventListener('storage', this.onStorage);
   }
+
+  /** 其他分頁續命成功：本頁直接關掉彈窗，沿用新 token */
+  private onStorage = (event: StorageEvent) => {
+    if (event.key !== 'access_token' || !event.newValue) return;
+    if (isTokenExpired(event.newValue, 60)) return;
+    this.finishRenew();
+  };
 
   private checkToken() {
     const left = this.auth.backendTokenSecondsLeft();
@@ -38,34 +51,53 @@ export class App implements OnDestroy {
       return;
     }
     if (left <= 60 && !this.finalDismissed) {
-      this.renewPrompt.set('final');
+      this.prompt('final');
     } else if (left > 60 && !this.warnDismissed) {
-      this.renewPrompt.set('warn');
+      this.prompt('warn');
     }
   }
 
-  confirmRenew() {
+  private prompt(mode: 'warn' | 'final') {
+    if (this.renewPrompt() === null) {
+      this.promptedToken = localStorage.getItem('access_token');
+    }
+    this.renewPrompt.set(mode);
+  }
+
+  async confirmRenew() {
     try {
-      this.auth.refreshToken().subscribe({
-        next: () => {
-          this.warnDismissed = false;
-          this.finalDismissed = false;
-          this.renewPrompt.set(null);
-        },
-        error: () => {
-          this.renewPrompt.set(null);
-          this.session.showExpired();
-        },
-      });
+      // 多分頁同時按確定時，用 Web Locks 排隊；後到的分頁直接沿用先到的結果
+      const locks = (navigator as Navigator & { locks?: LockManager }).locks;
+      if (locks) {
+        await locks.request('token-refresh', async () => {
+          if (this.alreadyRenewed()) return;
+          await firstValueFrom(this.auth.refreshToken());
+        });
+      } else if (!this.alreadyRenewed()) {
+        await firstValueFrom(this.auth.refreshToken());
+      }
+      this.finishRenew();
     } catch {
       this.renewPrompt.set(null);
       this.session.showExpired();
     }
   }
 
+  /** 別的 tab 已把 token 換新，就不要再用舊 refresh token 換一次 */
+  private alreadyRenewed(): boolean {
+    const current = localStorage.getItem('access_token');
+    return !!current && current !== this.promptedToken && !isTokenExpired(current, 60);
+  }
+
   dismissRenew() {
     if (this.renewPrompt() === 'warn') this.warnDismissed = true;
     else this.finalDismissed = true;
+    this.renewPrompt.set(null);
+  }
+
+  private finishRenew() {
+    this.warnDismissed = false;
+    this.finalDismissed = false;
     this.renewPrompt.set(null);
   }
 }
