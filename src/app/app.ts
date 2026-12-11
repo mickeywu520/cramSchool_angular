@@ -1,4 +1,4 @@
-import { Component, OnDestroy, signal } from '@angular/core';
+import { Component, OnDestroy, effect, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { SessionService } from './services/session.service';
@@ -22,6 +22,10 @@ export class App implements OnDestroy {
 
   constructor(protected session: SessionService, private auth: AuthService) {
     window.addEventListener('storage', this.onStorage);
+    // 被強制登出（401 或 token 到期）時，未按確認／取消的續命彈窗要一起關掉
+    effect(() => {
+      if (this.session.expired()) this.renewPrompt.set(false);
+    });
   }
 
   ngOnDestroy() {
@@ -38,7 +42,11 @@ export class App implements OnDestroy {
 
   private checkToken() {
     const left = this.auth.backendTokenSecondsLeft();
-    if (left === null) return;
+    if (left === null) {
+      // 已登出（token 被清掉）就不要留著彈窗
+      this.renewPrompt.set(false);
+      return;
+    }
     if (left <= 0) {
       this.renewPrompt.set(false);
       this.session.showExpired();
