@@ -14,9 +14,8 @@ import { isTokenExpired } from './utils/jwt';
 })
 export class App implements OnDestroy {
   protected readonly title = signal('cram-school');
-  /** 後台續命提示：warn = 剩 3 分鐘、final = 剩 1 分鐘 */
-  renewPrompt = signal<'warn' | 'final' | null>(null);
-  private warnDismissed = false;
+  /** 後台續命提示：只剩 1 分鐘時提示一次（12/11 客戶要求移除 3 分鐘那次） */
+  renewPrompt = signal(false);
   private finalDismissed = false;
   private promptedToken: string | null = null;
   private timer = setInterval(() => this.checkToken(), 10000);
@@ -41,27 +40,22 @@ export class App implements OnDestroy {
     const left = this.auth.backendTokenSecondsLeft();
     if (left === null) return;
     if (left <= 0) {
-      this.renewPrompt.set(null);
+      this.renewPrompt.set(false);
       this.session.showExpired();
       return;
     }
-    if (left > 180) {
-      this.warnDismissed = false;
+    if (left > 60) {
       this.finalDismissed = false;
       return;
     }
-    if (left <= 60 && !this.finalDismissed) {
-      this.prompt('final');
-    } else if (left > 60 && !this.warnDismissed) {
-      this.prompt('warn');
-    }
+    if (!this.finalDismissed) this.prompt();
   }
 
-  private prompt(mode: 'warn' | 'final') {
-    if (this.renewPrompt() === null) {
+  private prompt() {
+    if (!this.renewPrompt()) {
       this.promptedToken = localStorage.getItem('access_token');
     }
-    this.renewPrompt.set(mode);
+    this.renewPrompt.set(true);
   }
 
   async confirmRenew() {
@@ -78,7 +72,7 @@ export class App implements OnDestroy {
       }
       this.finishRenew();
     } catch {
-      this.renewPrompt.set(null);
+      this.renewPrompt.set(false);
       this.session.showExpired();
     }
   }
@@ -90,14 +84,12 @@ export class App implements OnDestroy {
   }
 
   dismissRenew() {
-    if (this.renewPrompt() === 'warn') this.warnDismissed = true;
-    else this.finalDismissed = true;
-    this.renewPrompt.set(null);
+    this.finalDismissed = true;
+    this.renewPrompt.set(false);
   }
 
   private finishRenew() {
-    this.warnDismissed = false;
     this.finalDismissed = false;
-    this.renewPrompt.set(null);
+    this.renewPrompt.set(false);
   }
 }

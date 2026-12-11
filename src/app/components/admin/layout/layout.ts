@@ -11,6 +11,8 @@ interface MenuItem {
   label: string;
   /** 只有 admin 看得到（目前是內部帳號管理） */
   adminOnly?: boolean;
+  /** 尚未開發完成，側邊欄顯示提示 */
+  wip?: boolean;
 }
 
 @Component({
@@ -29,15 +31,16 @@ export class AdminLayout implements OnInit, OnDestroy {
     { path: '/admin/teachers', icon: 'group', label: '師資介紹管理' },
     { path: '/admin/honors', icon: 'emoji_events', label: '歷年榜單管理' },
     { path: '/admin/branches', icon: 'business', label: '分校管理' },
-    { path: '/admin/makeup-rooms', icon: 'meeting_room', label: '補課教室' },
     { path: '/admin/courses', icon: 'calendar_month', label: '課程管理' },
     { path: '/admin/enrollments', icon: 'assignment_ind', label: '選課管理' },
     { path: '/admin/student-registrations', icon: 'person_add', label: '報名註冊管理' },
     { path: '/admin/communication', icon: 'menu_book', label: '數位聯絡簿' },
-    { path: '/admin/leaves', icon: 'event_busy', label: '請假審核' },
     { path: '/admin/attendance', icon: 'fingerprint', label: '學生簽到記錄' },
     { path: '/admin/accounts', icon: 'manage_accounts', label: '家長/學生帳號管理' },
     { path: '/admin/users', icon: 'admin_panel_settings', label: '內部帳號管理', adminOnly: true },
+    // 開發中的兩項固定排在最後
+    { path: '/admin/makeup-rooms', icon: 'meeting_room', label: '補課教室', wip: true },
+    { path: '/admin/leaves', icon: 'event_busy', label: '請假審核', wip: true },
   ];
 
   /** maintainer / user / teacher 看不到 admin 專屬項目 */

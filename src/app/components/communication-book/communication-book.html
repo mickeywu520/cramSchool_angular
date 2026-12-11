@@ -183,9 +183,8 @@
                 </div>
                 <div class="p-3 rounded-xl border border-gray-100 dark:border-gray-700 text-center">
                   <span class="material-symbols-outlined text-xl text-primary">quiz</span>
-                  <p class="text-xs text-gray-500 mt-1">考試範圍</p>
-                  <p class="text-sm font-bold whitespace-pre-line break-words">今日：{{ entry.exam_today || entry.class_exam_today || '-' }}</p>
-                  <p class="text-sm font-bold whitespace-pre-line break-words">下次：{{ entry.exam_scope || entry.class_exam_scope || '-' }}</p>
+                  <p class="text-xs text-gray-500 mt-1">下次考試範圍</p>
+                  <p class="text-sm font-bold whitespace-pre-line break-words">{{ entry.exam_scope || entry.class_exam_scope || '-' }}</p>
                 </div>
                 <div class="p-3 rounded-xl border border-gray-100 dark:border-gray-700 text-center">
                   <span class="material-symbols-outlined text-xl text-primary">campaign</span>

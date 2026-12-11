@@ -1,7 +1,7 @@
 <router-outlet></router-outlet>
 <app-dialog></app-dialog>
 
-@if (renewPrompt(); as mode) {
+@if (renewPrompt()) {
   <div class="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center p-4">
     <div class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-sm p-6 shadow-xl">
       <div class="flex items-center gap-3 mb-3">
@@ -9,7 +9,7 @@
         <h3 class="text-lg font-bold text-gray-900 dark:text-white">登入即將到期</h3>
       </div>
       <p class="text-sm text-gray-600 dark:text-gray-300 mb-6">
-        {{ mode === 'final' ? '登入剩餘不到 1 分鐘，是否繼續操作？' : '登入將於 3 分鐘後到期，是否繼續操作？' }}
+        登入剩餘不到 1 分鐘，是否繼續操作？
       </p>
       <div class="flex justify-end gap-2">
         <button (click)="dismissRenew()"

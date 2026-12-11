@@ -33,7 +33,12 @@
             }
           </span>
           @if (sidebarOpen()) {
-            <span class="text-sm whitespace-nowrap">{{ item.label }}</span>
+            <span class="text-sm whitespace-nowrap leading-tight">
+              {{ item.label }}
+              @if (item.wip) {
+                <span class="block text-[10px] font-normal text-amber-500">(開發中，尚未完成)</span>
+              }
+            </span>
             <!-- 待審核筆數紅點 -->
             @if (item.path === '/admin/leaves' && pendingLeaves.count() > 0) {
               <span
