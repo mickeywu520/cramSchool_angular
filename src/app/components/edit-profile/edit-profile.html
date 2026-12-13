@@ -105,16 +105,29 @@
             </div>
           }
 
-          @if (student()?.parent_username || student()?.parent_email) {
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 rounded-2xl bg-primary/5 dark:bg-primary/10 px-4 py-3">
-              <div>
-                <p class="text-xs font-bold text-gray-500 ml-1">家長使用者名稱</p>
-                <p class="text-sm md:text-base font-bold dark:text-gray-200">{{ student()?.parent_username || '—' }}</p>
+          @if (!isStudentAccount) {
+            <div class="space-y-3 rounded-2xl bg-primary/5 dark:bg-primary/10 px-4 py-3">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="space-y-2">
+                  <label class="block text-sm md:text-base font-bold text-gray-700 dark:text-gray-300 ml-1">家長使用者名稱</label>
+                  <div class="relative">
+                    <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-xl">account_circle</span>
+                    <input [(ngModel)]="parentUsername" name="parentUsername" maxlength="50"
+                      class="w-full pl-12 pr-4 py-3 md:py-3.5 bg-white dark:bg-gray-800 border-none rounded-2xl bento-shadow text-sm md:text-base focus:ring-2 focus:ring-primary focus:outline-none dark:text-white placeholder:text-gray-400"
+                      placeholder="家長登入使用者名稱" type="text"/>
+                  </div>
+                </div>
+                <div class="space-y-2">
+                  <label class="block text-sm md:text-base font-bold text-gray-700 dark:text-gray-300 ml-1">家長信箱</label>
+                  <div class="relative">
+                    <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-xl">mail</span>
+                    <input [(ngModel)]="parentEmail" name="parentEmail" maxlength="255"
+                      class="w-full pl-12 pr-4 py-3 md:py-3.5 bg-white dark:bg-gray-800 border-none rounded-2xl bento-shadow text-sm md:text-base focus:ring-2 focus:ring-primary focus:outline-none dark:text-white placeholder:text-gray-400"
+                      placeholder="parent@example.com" type="email"/>
+                  </div>
+                </div>
               </div>
-              <div>
-                <p class="text-xs font-bold text-gray-500 ml-1">家長信箱</p>
-                <p class="text-sm md:text-base font-bold dark:text-gray-200 break-all">{{ student()?.parent_email || '—' }}</p>
-              </div>
+              <p class="text-xs text-gray-500 ml-1">修改後請使用新的使用者名稱或信箱登入。</p>
             </div>
           }
 

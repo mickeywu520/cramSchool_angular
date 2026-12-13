@@ -141,6 +141,8 @@ export class AdminCommunication implements OnInit, OnDestroy {
   students = signal<StudentRow[]>([]);
   newColumnName = signal('');
   templateMode = signal<'default' | 'english' | 'math'>('default');
+  /** 成績欄位格式錯誤（小數點後沒有數字），key 為 `student_id:欄位名` */
+  scoreErrors = signal<Record<string, boolean>>({});
   handoutOptions = ['完成', '未完成', '遲交', '未帶', '請假', '調課 (交換)'];
   homeworkMaterialOptions = ['完成', '未完成', '遲交', '未帶', '請假'];
   homeworkWorkbookOptions = ['完成', '未完成', '無計算過程', '未帶', '請假'];
@@ -385,6 +387,7 @@ export class AdminCommunication implements OnInit, OnDestroy {
         await this.appendMissingEnrolled(rows);
       }
       this.students.set(rows);
+      this.scoreErrors.set({});
       this.draftBaseline = this.snapshot();
     } catch {
       this.error.set('無法載入聯絡簿記錄');
@@ -427,8 +430,8 @@ export class AdminCommunication implements OnInit, OnDestroy {
       exam_today: '',
       announcements: '',
       handout_status: '完成',
-      homework_material: '',
-      homework_workbook: '',
+      homework_material: this.templateMode() === 'math' ? '完成' : '',
+      homework_workbook: this.templateMode() === 'math' ? '完成' : '',
       vocab: '優異',
       exam_score: null,
       custom_scores: {},
@@ -471,6 +474,7 @@ export class AdminCommunication implements OnInit, OnDestroy {
         this.api.get<any[]>('/admin/students', { course_id: course.id })
       );
       this.students.set(list.map(s => this.blankStudentRow(s)));
+      this.scoreErrors.set({});
       this.draftBaseline = this.snapshot();
     } catch {
       this.error.set('無法載入學生列表');
@@ -516,6 +520,34 @@ export class AdminCommunication implements OnInit, OnDestroy {
 
   onExamScoreChange() {
     this.recalcTutoring();
+  }
+
+  /** 成績輸入防呆：只留數字與一個小數點，小數最多一位；結尾只有小數點則標紅 */
+  onScoreInput(s: StudentRow, colName: string, event: Event) {
+    const el = event.target as HTMLInputElement;
+    const raw = el.value;
+    let cleaned = raw.replace(/[^\d.]/g, '');
+    const dot = cleaned.indexOf('.');
+    if (dot !== -1) {
+      cleaned = cleaned.slice(0, dot + 1) + cleaned.slice(dot + 1).replace(/\./g, '').slice(0, 1);
+    }
+    if (cleaned !== raw) el.value = cleaned;
+    const key = `${s.student_id}:${colName}`;
+    const invalid = cleaned.endsWith('.');
+    const num = Number(cleaned);
+    // 「90.」先存 90，避免 Angular 把輸入框重繪成空白；發送時再由 red 標記擋下
+    s.custom_scores[colName] = cleaned === '' || !Number.isFinite(num) ? null : num;
+    const errors = this.scoreErrors();
+    if (!!errors[key] !== invalid) {
+      const next = { ...errors };
+      if (invalid) next[key] = true; else delete next[key];
+      this.scoreErrors.set(next);
+    }
+    this.recalcTutoring();
+  }
+
+  isScoreInvalid(s: StudentRow, colName: string): boolean {
+    return !!this.scoreErrors()[`${s.student_id}:${colName}`];
   }
 
   onExamScoreKeydown(event: KeyboardEvent) {
@@ -592,6 +624,19 @@ export class AdminCommunication implements OnInit, OnDestroy {
     );
   }
 
+  setTemplate(mode: 'default' | 'english' | 'math') {
+    this.templateMode.set(mode);
+    if (mode !== 'math') return;
+    // 國中數學模板：講義作業、題本作業預設已完成（12/14 客戶需求）
+    this.students.update(list =>
+      list.map(s => ({
+        ...s,
+        homework_material: s.homework_material || '完成',
+        homework_workbook: s.homework_workbook || '完成',
+      }))
+    );
+  }
+
   addExamColumn() {
     const name = this.newColumnName().trim();
     if (!name) {
@@ -627,6 +672,10 @@ export class AdminCommunication implements OnInit, OnDestroy {
   async save() {
     const course = this.selectedCourse();
     if (!course) return;
+    if (Object.keys(this.scoreErrors()).length > 0) {
+      this.dialog.error('成績格式錯誤：小數點後需輸入 1 位數字（例如 90.5），請修正紅框欄位後再發送。');
+      return;
+    }
     if (this.dateWarning()) {
       this.error.set(this.dateWarning());
       return;

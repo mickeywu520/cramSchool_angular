@@ -74,6 +74,8 @@ export class EditProfile implements OnInit, OnDestroy {
   originalAccount = signal('');
   loginPassword = signal('');
   showLoginPassword = signal(false);
+  parentUsername = signal('');
+  parentEmail = signal('');
   subjects = signal<Record<string, boolean>>({
     '數學科': false,
     '英文科': false,
@@ -205,6 +207,8 @@ export class EditProfile implements OnInit, OnDestroy {
       this.idNumber.set(data.id_number || '');
       this.originalAccount.set(data.id_number || '');
       this.loginPassword.set('');
+      this.parentUsername.set(data.parent_username || '');
+      this.parentEmail.set(data.parent_email || '');
       const subs: Record<string, boolean> = {};
       const subjects = data.interested_subjects || [];
       for (const key of ['數學科', '英文科', '理化科', '國文科']) {
@@ -266,6 +270,8 @@ export class EditProfile implements OnInit, OnDestroy {
           home_phone: this.homePhone() || null,
           id_number: this.idNumber() || null,
           login_password: this.loginPassword() || null,
+          parent_username: this.parentUsername().trim() || null,
+          parent_email: this.parentEmail().trim() || null,
           interested_subjects: selectedSubjects,
         }, this.ctx.param)
       );

@@ -187,7 +187,7 @@
           </h3>
           <div class="flex items-center gap-2">
             <div class="flex bg-gray-100 dark:bg-gray-700 rounded-lg p-0.5">
-              <button (click)="templateMode.set('default')" type="button"
+              <button (click)="setTemplate('default')" type="button"
                 class="px-3 py-1 text-xs font-bold rounded-md transition-colors"
                 [class.bg-white]="templateMode() === 'default'"
                 [class.text-primary]="templateMode() === 'default'"
@@ -195,7 +195,7 @@
                 [class.shadow-sm]="templateMode() === 'default'">
                 預設模板
               </button>
-              <button (click)="templateMode.set('english')" type="button"
+              <button (click)="setTemplate('english')" type="button"
                 class="px-3 py-1 text-xs font-bold rounded-md transition-colors"
                 [class.bg-white]="templateMode() === 'english'"
                 [class.text-primary]="templateMode() === 'english'"
@@ -203,7 +203,7 @@
                 [class.shadow-sm]="templateMode() === 'english'">
                 英文模板
               </button>
-              <button (click)="templateMode.set('math')" type="button"
+              <button (click)="setTemplate('math')" type="button"
                 class="px-3 py-1 text-xs font-bold rounded-md transition-colors"
                 [class.bg-white]="templateMode() === 'math'"
                 [class.text-primary]="templateMode() === 'math'"
@@ -274,10 +274,13 @@
                   <!-- 自訂考試列 -->
                   @for (col of examColumns(); track col.name) {
                     <td class="px-3 py-2 text-center border-b border-gray-100 dark:border-gray-700">
-                      <input [disabled]="isOnLeave(s)" type="number" [ngModel]="s.custom_scores[col.name]"
-                        (ngModelChange)="s.custom_scores[col.name] = $event; onExamScoreChange()"
+                      <input [disabled]="isOnLeave(s)" type="text" inputmode="decimal"
+                        [value]="s.custom_scores[col.name] ?? ''"
+                        (input)="onScoreInput(s, col.name, $event)"
                         [name]="'cs_' + s.student_id + '_' + col.name"
                         (keydown)="onExamScoreKeydown($event)"
+                        [class.!border-red-500]="isScoreInvalid(s, col.name)"
+                        [class.bg-red-50]="isScoreInvalid(s, col.name)"
                         class="no-spinner exam-score-input w-16 px-1 py-1 text-xs text-center rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 focus:ring-1 focus:ring-primary focus:outline-none dark:text-white"/>
                     </td>
                   }
