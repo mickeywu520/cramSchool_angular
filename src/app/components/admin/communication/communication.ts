@@ -461,6 +461,12 @@ export class AdminCommunication implements OnInit, OnDestroy {
       for (const s of list) {
         if (!existing.has(s.id)) rows.push(this.blankStudentRow(s));
       }
+      // 與選課管理同一排序：依加入選課時間（舊到新）
+      const order = new Map<number, number>(list.map((s, i) => [s.id, i]));
+      rows.sort((a, b) =>
+        (order.get(a.student_id) ?? Number.MAX_SAFE_INTEGER) -
+        (order.get(b.student_id) ?? Number.MAX_SAFE_INTEGER)
+      );
     } catch {
       // 併入選課名單失敗時，不影響既有 session 內容
     }
