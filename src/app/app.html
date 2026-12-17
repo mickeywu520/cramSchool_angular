@@ -1,6 +1,17 @@
 <router-outlet></router-outlet>
 <app-dialog></app-dialog>
 
+@if (updateAvailable()) {
+  <div class="fixed bottom-4 right-4 z-[110] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl px-4 py-3 flex items-center gap-3 max-w-sm">
+    <span class="material-symbols-outlined text-primary">system_update</span>
+    <p class="text-sm text-gray-700 dark:text-gray-200 flex-1">系統已更新，重新載入即可使用最新版本。</p>
+    <button (click)="reloadForUpdate()"
+      class="bg-primary hover:bg-primary/90 text-white font-bold px-4 py-1.5 rounded-lg text-sm whitespace-nowrap">
+      立即更新
+    </button>
+  </div>
+}
+
 @if (renewPrompt()) {
   <div class="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center p-4">
     <div class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-sm p-6 shadow-xl">

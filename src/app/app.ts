@@ -16,12 +16,18 @@ export class App implements OnDestroy {
   protected readonly title = signal('cram-school');
   /** 後台續命提示：只剩 1 分鐘時提示一次（12/11 客戶要求移除 3 分鐘那次） */
   renewPrompt = signal(false);
+  /** 部署新版後，已開著的分頁顯示更新提示（12/17） */
+  updateAvailable = signal(false);
   private finalDismissed = false;
   private promptedToken: string | null = null;
   private timer = setInterval(() => this.checkToken(), 10000);
+  private currentVersionId: string | null = null;
+  private versionTimer = setInterval(() => this.checkVersion(), 5 * 60 * 1000);
 
   constructor(protected session: SessionService, private auth: AuthService) {
     window.addEventListener('storage', this.onStorage);
+    document.addEventListener('visibilitychange', this.onVisibility);
+    this.checkVersion();
     // 被強制登出（401 或 token 到期）時，未按確認／取消的續命彈窗要一起關掉
     effect(() => {
       if (this.session.expired()) this.renewPrompt.set(false);
@@ -30,7 +36,41 @@ export class App implements OnDestroy {
 
   ngOnDestroy() {
     clearInterval(this.timer);
+    clearInterval(this.versionTimer);
     window.removeEventListener('storage', this.onStorage);
+    document.removeEventListener('visibilitychange', this.onVisibility);
+  }
+
+  private onVisibility = () => {
+    if (document.visibilityState === 'visible') this.checkVersion();
+  };
+
+  private async checkVersion() {
+    if (this.updateAvailable()) return;
+    try {
+      const res = await fetch('version.json', { cache: 'no-store' });
+      if (!res.ok) return;
+      const id = (await res.json())?.id;
+      if (!id) return;
+      if (!this.currentVersionId) {
+        this.currentVersionId = id;
+        return;
+      }
+      // 正在輸入表單時不跳提示，等下一次檢查或切回分頁再顯示
+      if (id !== this.currentVersionId && !this.isEditing()) this.updateAvailable.set(true);
+    } catch {
+      // 離線或本機開發沒有 version.json，略過
+    }
+  }
+
+  private isEditing(): boolean {
+    const el = document.activeElement as HTMLElement | null;
+    if (!el) return false;
+    return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable;
+  }
+
+  reloadForUpdate() {
+    location.reload();
   }
 
   /** 其他分頁續命成功：本頁直接關掉彈窗，沿用新 token */

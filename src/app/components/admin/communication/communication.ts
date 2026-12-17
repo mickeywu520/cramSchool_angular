@@ -361,9 +361,10 @@ export class AdminCommunication implements OnInit, OnDestroy {
         exam_scope: s.exam_scope || '',
         exam_today: s.exam_today || '',
         announcements: s.announcements || '',
-        handout_status: s.handout_status || '',
-        homework_material: s.homework_material || '',
-        homework_workbook: s.homework_workbook || '',
+        // 舊紀錄作業欄位為空時套用與新名單相同的預設「完成」（12/17 客戶回報）
+        handout_status: s.handout_status || '完成',
+        homework_material: s.homework_material || (this.templateMode() === 'math' ? '完成' : ''),
+        homework_workbook: s.homework_workbook || (this.templateMode() === 'math' ? '完成' : ''),
         vocab: s.vocab || '優異',
         exam_score: s.exam_score,
         custom_scores: s.custom_scores || {},
