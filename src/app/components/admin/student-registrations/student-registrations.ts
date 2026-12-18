@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { ApiService } from '../../../services/api.service';
 import { DialogService } from '../../../services/dialog.service';
 import { apiErrorMessage } from '../../../utils/api-error';
+import { formatTaipeiDate, todayTaipei } from '../../../utils/date';
 import { lastValueFrom } from 'rxjs';
 
 interface Registration {
@@ -160,10 +161,7 @@ export class AdminStudentRegistrations implements OnInit {
   }
 
   formatDate(d: string): string {
-    if (!d) return '-';
-    return new Date(d).toLocaleDateString('zh-TW', {
-      year: 'numeric', month: '2-digit', day: '2-digit',
-    });
+    return d ? formatTaipeiDate(d) : '-';
   }
 
   exportToExcel() {
@@ -178,7 +176,7 @@ export class AdminStudentRegistrations implements OnInit {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `報名註冊學生名單_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `報名註冊學生名單_${todayTaipei()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }

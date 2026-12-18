@@ -7,6 +7,7 @@ import { AuthService } from '../../services/auth.service';
 import { StudentContextService } from '../../services/student-context.service';
 import { StudentSwitcher } from '../student-switcher/student-switcher';
 import { lastValueFrom } from 'rxjs';
+import { formatTaipeiDate, todayTaipei } from '../../utils/date';
 import Chart from 'chart.js/auto';
 
 interface StudentData {
@@ -361,7 +362,7 @@ export class StudentProfile implements OnInit, AfterViewInit, OnDestroy {
   }
 
   openPunchModal() {
-    const d = new Date().toISOString().slice(0, 10);
+    const d = todayTaipei();
     this.punchModalDate.set(d);
     this.punchModalOpen.set(true);
     this.loadPunches(d);
@@ -396,7 +397,6 @@ export class StudentProfile implements OnInit, AfterViewInit, OnDestroy {
   }
 
   formatDate(dateStr: string): string {
-    const d = new Date(dateStr);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return formatTaipeiDate(dateStr);
   }
 }

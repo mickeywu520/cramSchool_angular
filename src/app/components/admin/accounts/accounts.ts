@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { ApiService } from '../../../services/api.service';
 import { DialogService } from '../../../services/dialog.service';
+import { formatTaipeiDateTime } from '../../../utils/date';
 import { lastValueFrom } from 'rxjs';
 
 interface AccountStudent {
@@ -93,6 +94,10 @@ export class AdminAccounts implements OnInit {
 
   typeLabel(type: string) {
     return type === 'parent' ? '家長' : '學生';
+  }
+
+  formatDateTime(value: string | null): string {
+    return formatTaipeiDateTime(value);
   }
 
   async remove(account: AccountItem) {

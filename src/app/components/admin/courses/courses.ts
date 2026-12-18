@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { ApiService } from '../../../services/api.service';
 import { DialogService } from '../../../services/dialog.service';
 import { apiErrorMessage } from '../../../utils/api-error';
+import { todayTaipei } from '../../../utils/date';
 import { lastValueFrom } from 'rxjs';
 
 interface Teacher {
@@ -592,7 +593,7 @@ export class AdminCourses implements OnInit {
         this.error.set('沒有可匯出的課程資料');
         return;
       }
-      const today = new Date().toISOString().slice(0, 10);
+      const today = todayTaipei();
       if (studentRows.length > 0) {
         downloadCsv(
           `\uFEFF課程名稱,年級,上課星期,學年,學期,課程起日,課程訖日,學生姓名,學校\r\n` + studentRows.join('\r\n'),

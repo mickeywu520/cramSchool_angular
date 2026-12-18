@@ -73,8 +73,8 @@
                   </button>
                 }
               </td>
-              <td class="px-4 py-3 text-gray-400">{{ a.last_login_at || '-' }}</td>
-              <td class="px-4 py-3 text-gray-400">{{ a.created_at }}</td>
+              <td class="px-4 py-3 text-gray-400">{{ formatDateTime(a.last_login_at) }}</td>
+              <td class="px-4 py-3 text-gray-400">{{ formatDateTime(a.created_at) }}</td>
               <td class="px-4 py-3 text-right whitespace-nowrap">
                 <button (click)="remove(a)" [disabled]="deleting()"
                   class="px-2 py-1 text-xs font-medium text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors disabled:opacity-50">刪除</button>

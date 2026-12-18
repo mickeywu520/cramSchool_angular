@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../services/api.service';
 import { DialogService } from '../../../services/dialog.service';
 import { apiErrorMessage } from '../../../utils/api-error';
+import { formatTaipeiDateTime } from '../../../utils/date';
 import { lastValueFrom } from 'rxjs';
 
 interface AdminUser {
@@ -146,5 +147,9 @@ export class AdminUsers implements OnInit {
   roleLabel(role: string): string {
     const map: Record<string, string> = { admin: '管理員', maintainer: '維護者', user: '使用者' };
     return map[role] || role;
+  }
+
+  formatDateTime(value: string | null): string {
+    return formatTaipeiDateTime(value);
   }
 }

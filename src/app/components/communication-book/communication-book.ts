@@ -7,7 +7,7 @@ import { AuthService } from '../../services/auth.service';
 import { StudentContextService } from '../../services/student-context.service';
 import { StudentSwitcher } from '../student-switcher/student-switcher';
 import { lastValueFrom } from 'rxjs';
-import { todayTaipei } from '../../utils/date';
+import { formatTaipeiDateTime, todayTaipei } from '../../utils/date';
 
 interface StudentInfo {
   id: number;
@@ -219,6 +219,10 @@ export class CommunicationBook implements OnInit, OnDestroy {
   formatDate(dateStr: string): string {
     const d = this.localDate(dateStr);
     return `${d.getMonth() + 1}月${d.getDate()}日`;
+  }
+
+  formatDateTime(value: string | null): string {
+    return formatTaipeiDateTime(value);
   }
 
   /** 每筆成績（自訂考試欄位；舊資料沒有欄位才退回主分數） */
