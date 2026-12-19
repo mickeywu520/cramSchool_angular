@@ -152,6 +152,13 @@ export class AdminCommunication implements OnInit, OnDestroy {
     const shown = this.students().length;
     return { matched: shown === enrolled, enrolled, diff: Math.abs(shown - enrolled) };
   });
+  /** 過去日期的名單本來就凍結，不再顯示與目前選課人數的比對，避免誤導 */
+  showEnrollmentCheck = computed(() => this.entryDate() >= todayTaipei());
+  /** 打卡自動建立且名單比目前選課少 → 顯示「同步選課名單」 */
+  showSyncButton = computed(() => {
+    const enrolled = this.enrolledCount();
+    return this.punchGenerated() && enrolled !== null && this.students().length < enrolled;
+  });
   newColumnName = signal('');
   templateMode = signal<'default' | 'english' | 'math'>('default');
   /** 成績欄位格式錯誤（小數點後沒有數字），key 為 `student_id:欄位名` */
