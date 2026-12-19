@@ -197,13 +197,6 @@
                 }
               }
             }
-            <!-- 過去日期不比對人數，但打卡自動建立且缺人時仍給修補按鈕 -->
-            @if (!showEnrollmentCheck() && showSyncButton()) {
-              <button (click)="syncEnrolled()" type="button" [disabled]="saving()" title="補齊打卡時尚未加入名單的選課學生"
-                class="ml-2 px-2 py-0.5 rounded text-xs font-bold text-white bg-amber-500 hover:bg-amber-600 disabled:opacity-50">
-                同步選課名單
-              </button>
-            }
           </h3>
           <div class="flex items-center gap-2">
             <div class="flex bg-gray-100 dark:bg-gray-700 rounded-lg p-0.5">

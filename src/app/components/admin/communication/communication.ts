@@ -154,8 +154,9 @@ export class AdminCommunication implements OnInit, OnDestroy {
   });
   /** 過去日期的名單本來就凍結，不再顯示與目前選課人數的比對，避免誤導 */
   showEnrollmentCheck = computed(() => this.entryDate() >= todayTaipei());
-  /** 打卡自動建立且名單比目前選課少 → 顯示「同步選課名單」 */
+  /** 打卡自動建立且名單比目前選課少 → 顯示「同步選課名單」（僅今天／未來，過去日期已凍結不比對） */
   showSyncButton = computed(() => {
+    if (!this.showEnrollmentCheck()) return false;
     const enrolled = this.enrolledCount();
     return this.punchGenerated() && enrolled !== null && this.students().length < enrolled;
   });
