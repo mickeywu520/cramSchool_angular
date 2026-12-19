@@ -70,6 +70,7 @@ interface SessionData {
   class_announcements: string;
   exam_columns: ExamColumn[];
   students: StudentRowResponse[];
+  enrolled_count?: number;
 }
 
 interface StudentRowResponse {
@@ -139,6 +140,15 @@ export class AdminCommunication implements OnInit, OnDestroy {
   classAnnouncements = signal('');
   examColumns = signal<ExamColumn[]>([]);
   students = signal<StudentRow[]>([]);
+  /** 該課程目前 active 選課人數（後端回傳；無紀錄的日期用學生清單長度） */
+  enrolledCount = signal<number | null>(null);
+  /** 聯絡簿名單人數與選課管理人數比對結果；未取得人數時為 null */
+  enrollmentCheck = computed(() => {
+    const enrolled = this.enrolledCount();
+    if (enrolled === null) return null;
+    const shown = this.students().length;
+    return { matched: shown === enrolled, enrolled, diff: Math.abs(shown - enrolled) };
+  });
   newColumnName = signal('');
   templateMode = signal<'default' | 'english' | 'math'>('default');
   /** 成績欄位格式錯誤（小數點後沒有數字），key 為 `student_id:欄位名` */
@@ -283,6 +293,7 @@ export class AdminCommunication implements OnInit, OnDestroy {
     this.resetClassFields();
     this.examColumns.set([]);
     this.students.set([]);
+    this.enrolledCount.set(null);
     this.error.set('');
 
     await this.tryLoadExistingSession();
@@ -381,9 +392,10 @@ export class AdminCommunication implements OnInit, OnDestroy {
         makeup_start: s.makeup_start || '',
         makeup_end: s.makeup_end || '',
       }));
-      // 過去日期或已簽核 → 名單固定（不再併入後來選課的學生）
-      // 今天／未來 → 補上目前 active 選課但還沒在名單裡的學生（12/08 客戶確認）
-      const frozen = data.entry_date < todayTaipei() || data.students.some(s => s.parent_signed);
+      // 過去日期 → 名單固定（不再併入後來選課的學生）；已簽核不再凍結（12/19 客戶確認）
+      // 今天／未來 → 補上目前 active 選課但還沒在名單裡的學生
+      this.enrolledCount.set(data.enrolled_count ?? null);
+      const frozen = data.entry_date < todayTaipei();
       if (!frozen) {
         await this.appendMissingEnrolled(rows);
       }
@@ -391,6 +403,7 @@ export class AdminCommunication implements OnInit, OnDestroy {
       this.scoreErrors.set({});
       this.draftBaseline = this.snapshot();
     } catch {
+      this.enrolledCount.set(null);
       this.error.set('無法載入聯絡簿記錄');
     }
   }
@@ -480,11 +493,13 @@ export class AdminCommunication implements OnInit, OnDestroy {
       const list = await lastValueFrom(
         this.api.get<any[]>('/admin/students', { course_id: course.id })
       );
+      this.enrolledCount.set(list.length);
       this.students.set(list.map(s => this.blankStudentRow(s)));
       this.scoreErrors.set({});
       this.draftBaseline = this.snapshot();
     } catch {
       this.error.set('無法載入學生列表');
+      this.enrolledCount.set(null);
       this.students.set([]);
       this.draftBaseline = this.snapshot();
     }

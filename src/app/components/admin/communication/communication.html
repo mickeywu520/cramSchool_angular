@@ -184,6 +184,13 @@
           <h3 class="font-bold text-gray-700 dark:text-gray-300 text-sm flex items-center gap-1">
             <span class="material-symbols-outlined text-base">group</span>
             學生簽到與詳細資料（{{ students().length }} 人）
+            @if (enrollmentCheck(); as check) {
+              @if (check.matched) {
+                <span class="ml-2 text-xs font-normal text-green-600 dark:text-green-400">與選課管理一致（{{ check.enrolled }} 人）</span>
+              } @else {
+                <span class="ml-2 text-xs font-normal text-amber-600 dark:text-amber-400">與選課管理不一致：目前選課 {{ check.enrolled }} 人（差 {{ check.diff }} 人）</span>
+              }
+            }
           </h3>
           <div class="flex items-center gap-2">
             <div class="flex bg-gray-100 dark:bg-gray-700 rounded-lg p-0.5">
