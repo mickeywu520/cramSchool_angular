@@ -1,8 +1,6 @@
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Component, signal } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
-import { PendingLeaveService } from '../../../services/pending-leave.service';
 import { environment } from '../../../../environments/environment';
 
 interface MenuItem {
@@ -21,7 +19,7 @@ interface MenuItem {
   templateUrl: './layout.html',
   styleUrl: './layout.scss',
 })
-export class AdminLayout implements OnInit, OnDestroy {
+export class AdminLayout {
   sidebarOpen = signal(true);
   appVersion = environment.version;
 
@@ -48,29 +46,10 @@ export class AdminLayout implements OnInit, OnDestroy {
     return this.allMenuItems.filter((m) => !m.adminOnly || this.auth.isAdmin);
   }
 
-  private navSub: Subscription | null = null;
-  private timer: ReturnType<typeof setInterval> | null = null;
-
   constructor(
     public auth: AuthService,
     public router: Router,
-    public pendingLeaves: PendingLeaveService,
   ) {}
-
-  ngOnInit() {
-    this.pendingLeaves.refresh();
-    // 換頁時重抓，紅點才會跟著最新狀態
-    this.navSub = this.router.events.subscribe((e) => {
-      if (e instanceof NavigationEnd) this.pendingLeaves.refresh();
-    });
-    // 停在同一個頁面時，每 60 秒更新一次（有新申請就會自己跳出來）
-    this.timer = setInterval(() => this.pendingLeaves.refresh(), 60_000);
-  }
-
-  ngOnDestroy() {
-    this.navSub?.unsubscribe();
-    if (this.timer) clearInterval(this.timer);
-  }
 
   toggleSidebar() {
     this.sidebarOpen.update(v => !v);
