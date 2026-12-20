@@ -320,6 +320,7 @@ export class AdminCommunication implements OnInit, OnDestroy {
     this.classExamScope.set('');
     this.classExamToday.set('');
     this.classAnnouncements.set('');
+    this.lastSynced = {};
   }
 
   async tryLoadExistingSession() {
@@ -371,6 +372,14 @@ export class AdminCommunication implements OnInit, OnDestroy {
       this.classExamScope.set(data.class_exam_scope || '');
       this.classExamToday.set(data.class_exam_today || '');
       this.classAnnouncements.set(data.class_announcements || '');
+      // 載入後把「已同步值」對齊班級欄位，否則重新進頁面後改班級欄位會被誤判成學生已手動改過而不更新
+      this.lastSynced = {
+        progress: this.classProgress(),
+        homework: this.classHomework(),
+        exam_scope: this.classExamScope(),
+        exam_today: this.classExamToday(),
+        announcements: this.classAnnouncements(),
+      };
       this.examColumns.set(data.exam_columns || []);
       this.entryDate.set(data.entry_date);
       const rows: StudentRow[] = data.students.map(s => ({
@@ -412,6 +421,7 @@ export class AdminCommunication implements OnInit, OnDestroy {
       if (!frozen) {
         await this.appendMissingEnrolled(rows);
       }
+      this.fillEmptyFromClass(rows);
       this.students.set(rows);
       this.scoreErrors.set({});
       this.draftBaseline = this.snapshot();
@@ -647,6 +657,22 @@ export class AdminCommunication implements OnInit, OnDestroy {
   }
 
   private lastSynced: Record<string, string> = {};
+
+  /** 舊紀錄或新補進名單的學生，個人欄位空白時帶入目前班級共用欄位 */
+  private fillEmptyFromClass(rows: StudentRow[]) {
+    const values: Record<string, string> = {
+      progress: this.classProgress(),
+      homework: this.classHomework(),
+      exam_scope: this.classExamScope(),
+      exam_today: this.classExamToday(),
+      announcements: this.classAnnouncements(),
+    };
+    for (const s of rows) {
+      for (const [field, value] of Object.entries(values)) {
+        if (value && !(s as any)[field]) (s as any)[field] = value;
+      }
+    }
+  }
 
   syncToStudents(field: string, value: string) {
     const prev = this.lastSynced[field] ?? '';
