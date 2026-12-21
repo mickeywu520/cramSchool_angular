@@ -1,10 +1,11 @@
 import { Component, OnDestroy, effect, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter, firstValueFrom } from 'rxjs';
 import { SessionService } from './services/session.service';
 import { AuthService } from './services/auth.service';
 import { AppDialog } from './components/dialog/dialog';
 import { isTokenExpired } from './utils/jwt';
+import { environment } from '../environments/environment';
 
 @Component({
   selector: 'app-root',
@@ -18,16 +19,24 @@ export class App implements OnDestroy {
   renewPrompt = signal(false);
   /** 部署新版後，已開著的分頁顯示更新提示（12/17） */
   updateAvailable = signal(false);
+  /** 家長登入後頁面左上角顯示版本（/student、/communication-book、/edit-profile） */
+  appVersion = environment.version;
+  showStudentVersion = signal(false);
   private finalDismissed = false;
   private promptedToken: string | null = null;
   private timer = setInterval(() => this.checkToken(), 10000);
   private currentVersionId: string | null = null;
   private versionTimer = setInterval(() => this.checkVersion(), 5 * 60 * 1000);
+  private routerSub;
 
-  constructor(protected session: SessionService, private auth: AuthService) {
+  constructor(protected session: SessionService, private auth: AuthService, router: Router) {
     window.addEventListener('storage', this.onStorage);
     document.addEventListener('visibilitychange', this.onVisibility);
     this.checkVersion();
+    this.showStudentVersion.set(this.isStudentPage(router.url));
+    this.routerSub = router.events
+      .pipe(filter(e => e instanceof NavigationEnd))
+      .subscribe(e => this.showStudentVersion.set(this.isStudentPage((e as NavigationEnd).urlAfterRedirects)));
     // 被強制登出（401 或 token 到期）時，未按確認／取消的續命彈窗要一起關掉
     effect(() => {
       if (this.session.expired()) this.renewPrompt.set(false);
@@ -37,8 +46,14 @@ export class App implements OnDestroy {
   ngOnDestroy() {
     clearInterval(this.timer);
     clearInterval(this.versionTimer);
+    this.routerSub.unsubscribe();
     window.removeEventListener('storage', this.onStorage);
     document.removeEventListener('visibilitychange', this.onVisibility);
+  }
+
+  private isStudentPage(url: string): boolean {
+    const path = url.split(/[?#]/)[0];
+    return ['/student', '/communication-book', '/edit-profile'].includes(path);
   }
 
   private onVisibility = () => {

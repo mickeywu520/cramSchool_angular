@@ -1,6 +1,10 @@
 <router-outlet></router-outlet>
 <app-dialog></app-dialog>
 
+@if (showStudentVersion()) {
+  <div class="fixed top-2 left-4 z-50 text-[10px] text-white/60 select-none">v{{ appVersion }}</div>
+}
+
 @if (updateAvailable()) {
   <div class="fixed bottom-4 right-4 z-[110] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl px-4 py-3 flex items-center gap-3 max-w-sm">
     <span class="material-symbols-outlined text-primary">system_update</span>
