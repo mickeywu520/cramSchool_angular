@@ -41,6 +41,8 @@ interface SessionEntry {
   exam_score: number | null;
   custom_scores: Record<string, number>;
   class_average: number | null;
+  score_level: string | null;
+  score_level_value: number | null;
   tutoring_attendance: boolean;
   notes: string | null;
   parent_signed: boolean;
@@ -240,6 +242,19 @@ export class CommunicationBook implements OnInit, OnDestroy {
       list.push({ label: '分數', score: entry.exam_score });
     }
     return list;
+  }
+
+  /** 成績指標文字（例：後標：後50%的平均:68.5分） */
+  scoreLevelText(entry: SessionEntry): string {
+    if (!entry.score_level) return '';
+    const desc: Record<string, string> = {
+      '頂標': '前25%的平均',
+      '前標': '前50%的平均',
+      '均標': '整體平均',
+      '後標': '後50%的平均',
+      '底標': '後25%的平均',
+    };
+    return `${entry.score_level}：${desc[entry.score_level] || ''}:${entry.score_level_value}分`;
   }
 
   getInitial(name: string): string {

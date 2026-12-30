@@ -160,6 +160,9 @@
                   <p class="text-xs text-gray-500 mt-1">考試分數</p>
                   @if (examScores(entry).length > 0) {
                     <div class="text-sm space-y-0.5">
+                      @if (scoreLevelText(entry); as levelText) {
+                        <p class="font-bold text-green-600">{{ levelText }}</p>
+                      }
                       @for (s of examScores(entry); track $index) {
                         <p class="font-bold">{{ s.label }}: {{ s.score }}</p>
                       }

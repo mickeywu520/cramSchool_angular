@@ -726,6 +726,16 @@ export class AdminCommunication implements OnInit, OnDestroy {
       this.error.set(this.dateWarning());
       return;
     }
+    const alreadySent = this.sessionId != null;
+    const confirmMessage = alreadySent
+      ? '聯絡簿已經發送過，是否更新內容？'
+      : '確定要發送聯絡簿嗎？\n發送後家長將看到目前填寫的內容。';
+    const confirmed = await this.dialog.confirm(
+      confirmMessage,
+      '發送聯絡簿',
+      alreadySent ? '確認更新' : '確認發送'
+    );
+    if (!confirmed) return;
     this.error.set('');
     this.saving.set(true);
 
