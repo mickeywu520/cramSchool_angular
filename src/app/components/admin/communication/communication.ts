@@ -72,6 +72,7 @@ interface SessionData {
   students: StudentRowResponse[];
   enrolled_count?: number;
   punch_generated?: boolean;
+  is_published?: boolean;
 }
 
 interface StudentRowResponse {
@@ -145,6 +146,8 @@ export class AdminCommunication implements OnInit, OnDestroy {
   enrolledCount = signal<number | null>(null);
   /** 這筆聯絡簿是否為打卡自動建立（只有這種才顯示「同步選課名單」） */
   punchGenerated = signal(false);
+  /** 這筆聯絡簿是否已正式發布（發送過）給家長 */
+  isPublished = signal(false);
   /** 聯絡簿名單人數與選課管理人數比對結果；未取得人數時為 null */
   enrollmentCheck = computed(() => {
     const enrolled = this.enrolledCount();
@@ -306,6 +309,7 @@ export class AdminCommunication implements OnInit, OnDestroy {
     this.students.set([]);
     this.enrolledCount.set(null);
     this.punchGenerated.set(false);
+    this.isPublished.set(false);
     this.error.set('');
 
     await this.tryLoadExistingSession();
@@ -339,7 +343,7 @@ export class AdminCommunication implements OnInit, OnDestroy {
         await this.loadSession(match.id);
       } else {
         // 切到沒有聯絡簿的日期時必須放掉上一個 sessionId，
-        // 否則 30 秒自動暫存會把上一筆聯絡簿改成這個日期、蓋掉它的名單（12/08 回報）
+        // 否則自動暫存會把上一筆聯絡簿改成這個日期、蓋掉它的名單（12/08 回報）
         this.sessionId = null;
         this.resetClassFields();
         this.examColumns.set([]);
@@ -408,6 +412,7 @@ export class AdminCommunication implements OnInit, OnDestroy {
       // 今天／未來 → 補上目前 active 選課但還沒在名單裡的學生
       this.enrolledCount.set(data.enrolled_count ?? null);
       this.punchGenerated.set(!!data.punch_generated);
+      this.isPublished.set(!!data.is_published);
       const frozen = data.entry_date < todayTaipei();
       if (!frozen) {
         await this.appendMissingEnrolled(rows);
@@ -510,6 +515,7 @@ export class AdminCommunication implements OnInit, OnDestroy {
       );
       this.enrolledCount.set(list.length);
       this.punchGenerated.set(false);
+      this.isPublished.set(false);
       this.students.set(list.map(s => this.blankStudentRow(s)));
       this.scoreErrors.set({});
       this.draftBaseline = this.snapshot();
@@ -517,6 +523,7 @@ export class AdminCommunication implements OnInit, OnDestroy {
       this.error.set('無法載入學生列表');
       this.enrolledCount.set(null);
       this.punchGenerated.set(false);
+      this.isPublished.set(false);
       this.students.set([]);
       this.draftBaseline = this.snapshot();
     }
@@ -726,9 +733,9 @@ export class AdminCommunication implements OnInit, OnDestroy {
       this.error.set(this.dateWarning());
       return;
     }
-    const alreadySent = this.sessionId != null;
+    const alreadySent = this.sessionId != null && this.isPublished();
     const confirmMessage = alreadySent
-      ? '聯絡簿已經發送過，是否更新內容？'
+      ? '聯絡簿已經發送過，是否更新內容？\n確認後家長將看到目前填寫的內容。'
       : '確定要發送聯絡簿嗎？\n發送後家長將看到目前填寫的內容。';
     const confirmed = await this.dialog.confirm(
       confirmMessage,
@@ -740,7 +747,7 @@ export class AdminCommunication implements OnInit, OnDestroy {
     this.saving.set(true);
 
     try {
-      const payload = this.buildPayload();
+      const payload = { ...this.buildPayload(), publish: true };
 
       if (this.sessionId) {
         await lastValueFrom(
@@ -753,7 +760,8 @@ export class AdminCommunication implements OnInit, OnDestroy {
         this.sessionId = created.id;
       }
       this.noRecordWarning.set('');
-      this.draftBaseline = JSON.stringify(payload);
+      this.isPublished.set(true);
+      this.draftBaseline = this.snapshot();
       this.dialog.success('聯絡簿記錄已儲存！');
     } catch (err: any) {
       this.error.set(apiErrorMessage(err, '儲存失敗，請稍後再試'));
@@ -798,7 +806,7 @@ export class AdminCommunication implements OnInit, OnDestroy {
       if (this.selectedCourse()) {
         this.saveDraft();
       }
-    }, 30000);
+    }, 300000);
   }
 
   stopDraftTimer() {
@@ -811,9 +819,9 @@ export class AdminCommunication implements OnInit, OnDestroy {
   async saveDraft() {
     if (!this.selectedCourse() || this.saving()) return;
     if (this.dateWarning()) return; // 非排課日不自動暫存，避免建立無效紀錄
-    const payload = this.buildPayload();
     // 沒有任何改動就不寫：單純切換日期查看時，不該建立/覆寫聯絡簿
-    if (JSON.stringify(payload) === this.draftBaseline) return;
+    if (this.snapshot() === this.draftBaseline) return;
+    const payload = { ...this.buildPayload(), publish: false };
     this.saving.set(true);
     try {
       if (this.sessionId) {
@@ -821,9 +829,10 @@ export class AdminCommunication implements OnInit, OnDestroy {
       } else {
         const created = await lastValueFrom(this.api.post<any>('/admin/communication-sessions', payload));
         this.sessionId = created.id;
+        this.isPublished.set(!!created.is_published);
         this.noRecordWarning.set('');
       }
-      this.draftBaseline = JSON.stringify(payload);
+      this.draftBaseline = this.snapshot();
     } catch {
       // silent
     } finally {
