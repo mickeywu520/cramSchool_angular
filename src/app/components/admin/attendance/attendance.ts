@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../services/api.service';
+import { DialogService } from '../../../services/dialog.service';
 import { apiErrorMessage } from '../../../utils/api-error';
 
 interface PunchEvent {
@@ -102,8 +103,9 @@ export class AdminAttendance implements OnInit {
   manualTime = signal('');
   manualSaving = signal(false);
   manualError = signal('');
+  deletingId = signal<number | null>(null);
 
-  constructor(private api: ApiService) {}
+  constructor(private api: ApiService, private dialog: DialogService) {}
 
   ngOnInit() {
     this.load();
@@ -256,6 +258,30 @@ export class AdminAttendance implements OnInit {
           this.manualSaving.set(false);
         },
       });
+  }
+
+  async deletePunch(p: PunchEvent) {
+    if (p.event_code !== 'MANUAL' || this.deletingId() !== null) return;
+    const confirmed = await this.dialog.confirm(
+      `確定要刪除 ${this.timeOf(p.occurred_at)} 的手動補登紀錄嗎？\n刪除後無法復原。`,
+      '刪除手動補登',
+      '確認刪除'
+    );
+    if (!confirmed) return;
+    this.deletingId.set(p.id);
+    this.manualError.set('');
+    this.api.delete(`/attendance/events/${p.id}`).subscribe({
+      next: () => {
+        this.deletingId.set(null);
+        const studentId = this.openStudent();
+        if (studentId !== null) this.fetchPunches(studentId);
+        this.fetchOverview();
+      },
+      error: (e) => {
+        this.deletingId.set(null);
+        this.manualError.set(apiErrorMessage(e, '刪除補登紀錄失敗'));
+      },
+    });
   }
 
   // ── 其他類別（自習／無課程） ──
