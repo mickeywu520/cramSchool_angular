@@ -10,6 +10,7 @@ import { StudentSwitcher } from '../student-switcher/student-switcher';
 import { lastValueFrom } from 'rxjs';
 import { GRADE_OPTIONS } from '../../constants/grades';
 import { DialogService } from '../../services/dialog.service';
+import { isBetaTester } from '../../utils/beta-tester';
 
 interface StudentData {
   id: number;
@@ -310,5 +311,9 @@ export class EditProfile implements OnInit, OnDestroy {
   logout() {
     this.auth.logout();
     this.router.navigate(['/']);
+  }
+
+  isBetaTester(): boolean {
+    return isBetaTester(this.auth.currentUser());
   }
 }

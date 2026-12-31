@@ -33,6 +33,7 @@ export class AdminLayout {
     { path: '/admin/enrollments', icon: 'assignment_ind', label: '選課管理' },
     { path: '/admin/student-registrations', icon: 'person_add', label: '報名註冊管理' },
     { path: '/admin/communication', icon: 'menu_book', label: '數位聯絡簿' },
+    { path: '/admin/meals', icon: 'restaurant', label: '訂餐系統' },
     { path: '/admin/attendance', icon: 'fingerprint', label: '學生簽到記錄' },
     { path: '/admin/accounts', icon: 'manage_accounts', label: '家長/學生帳號管理' },
     { path: '/admin/users', icon: 'admin_panel_settings', label: '內部帳號管理', adminOnly: true },

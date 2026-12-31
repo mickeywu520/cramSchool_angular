@@ -11,6 +11,7 @@ import { isTokenExpired, decodeJwtPayload } from '../utils/jwt';
 export interface UserInfo {
   id: number;
   email?: string | null;
+  username?: string | null;
   role: string;
   auth_provider?: string | null;
   student_id?: number | null;

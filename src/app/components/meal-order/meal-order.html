@@ -1,0 +1,169 @@
+<div class="min-h-screen bg-background-light dark:bg-background-dark font-display text-[#101819] dark:text-[#f9fbfb] pb-20">
+  <header class="bg-primary pt-8 md:pt-10 lg:pt-12 pb-16 md:pb-20 lg:pb-24 px-4 md:px-6 lg:px-8 rounded-b-[2rem] md:rounded-b-[2.5rem] relative overflow-hidden">
+    <div class="absolute top-0 right-0 w-24 md:w-32 h-24 md:h-32 bg-white/10 rounded-full -mr-16 -mt-16 blur-2xl"></div>
+    <div class="relative z-10 flex items-center justify-between mb-4">
+      <h1 class="absolute left-1/2 -translate-x-1/2 text-white text-lg md:text-xl lg:text-2xl font-extrabold tracking-wide whitespace-nowrap">學生訂餐</h1>
+      <a routerLink="/student" class="bg-white/10 p-2 md:p-3 rounded-xl text-white backdrop-blur-md">
+        <span class="material-symbols-outlined text-xl md:text-2xl">arrow_back_ios_new</span>
+      </a>
+      <div class="flex flex-col items-end gap-3">
+        <div class="flex flex-col items-stretch gap-1">
+          <button (click)="logout()" type="button"
+            class="bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-3 py-2 rounded-lg transition-colors flex items-center justify-center gap-1">
+            <span class="material-symbols-outlined text-sm">logout</span>
+            登出
+          </button>
+          <a routerLink="/" class="bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-3 py-2 rounded-lg transition-colors flex items-center justify-center gap-1">
+            <span class="material-symbols-outlined text-sm">home</span>
+            回禾笙首頁
+          </a>
+        </div>
+        <app-student-switcher></app-student-switcher>
+      </div>
+    </div>
+  </header>
+
+  <main class="px-4 md:px-6 lg:px-8 -mt-8 md:-mt-10 lg:-mt-12 relative z-20 space-y-4 md:space-y-6">
+
+    @if (loading()) {
+      <div class="bg-white dark:bg-card-dark rounded-2xl md:rounded-3xl p-8 bento-shadow border border-gray-100 dark:border-gray-800 flex flex-col items-center justify-center py-20 gap-3 text-gray-400">
+        <span class="material-symbols-outlined text-4xl animate-spin">refresh</span>
+        <p class="text-sm font-bold">載入訂餐資料...</p>
+      </div>
+    } @else if (error()) {
+      <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg text-sm">{{ error() }}</div>
+    } @else if (ctx.noStudents) {
+      <div class="bg-white dark:bg-card-dark rounded-2xl md:rounded-3xl p-6 md:p-8 bento-shadow border border-gray-100 dark:border-gray-800 text-center">
+        <span class="material-symbols-outlined text-primary text-5xl mb-3">child_care</span>
+        <h3 class="font-extrabold text-base md:text-lg mb-2">此帳號尚未關聯任何學生</h3>
+        <p class="text-sm text-gray-400">請聯絡補習班櫃台協助將小孩帳號綁定到此登入帳號。</p>
+      </div>
+    } @else if (data(); as d) {
+      <!-- 學生資訊 -->
+      <section class="bg-white dark:bg-card-dark rounded-2xl md:rounded-3xl p-4 md:p-5 lg:p-6 bento-shadow border border-gray-100 dark:border-gray-800">
+        <div class="flex items-center gap-4 md:gap-6">
+          @if (ctx.currentStudent?.avatar_url) {
+            <div class="bg-center bg-no-repeat aspect-square bg-cover rounded-full h-16 w-16 md:h-20 md:w-20 border-2 border-primary shrink-0"
+                 [style.background-image]="'url(' + ctx.currentStudent?.avatar_url + ')'">
+            </div>
+          } @else {
+            <div class="rounded-full h-16 w-16 md:h-20 md:w-20 border-2 border-primary flex items-center justify-center text-white font-extrabold text-xl md:text-2xl shrink-0"
+                 [style.background-color]="getAvatarColor(d.student_name)">
+              {{ getInitial(d.student_name) }}
+            </div>
+          }
+          <div class="flex flex-col min-w-0">
+            <p class="text-[#101819] dark:text-white text-lg md:text-xl font-bold tracking-tight truncate">{{ d.student_name }}</p>
+            <p class="text-primary text-sm md:text-base font-medium">禾笙補習班 - {{ d.grade || '' }}</p>
+            @if (d.student_number) {
+              <p class="text-[#4e8b97] dark:text-[#a0c5cd] text-xs md:text-sm font-normal">學號: {{ d.student_number }}</p>
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- Date picker + Week date selector（與聯絡簿一致） -->
+      <div class="space-y-3">
+        <input type="date" [(ngModel)]="selectedDate" (ngModelChange)="selectDay($event)"
+          class="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-card-dark text-sm font-bold focus:ring-2 focus:ring-primary focus:outline-none"/>
+
+        <div class="flex overflow-x-auto gap-3 no-scrollbar">
+          @for (dateStr of weekDates(); track dateStr) {
+            <div (click)="selectDay(dateStr)"
+                 class="flex flex-col items-center justify-center min-w-[50px] md:min-w-[56px] h-16 md:h-20 rounded-xl cursor-pointer transition-all"
+                 [ngClass]="isSelected(dateStr) ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'bg-white dark:bg-card-dark border border-gray-100 dark:border-gray-800'"
+                 [class.opacity-50]="!dayOf(dateStr) && !isToday(dateStr)">
+              <span class="text-xs" [class.text-white]="isSelected(dateStr)" [class.text-gray-400]="!isSelected(dateStr)">{{ weekDayName(dateStr) }}</span>
+              <span class="text-base md:text-lg font-bold">{{ weekDayNum(dateStr) }}</span>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- 餘額與提示 -->
+      <section class="bg-white dark:bg-card-dark rounded-2xl md:rounded-3xl p-4 md:p-5 bento-shadow border border-gray-100 dark:border-gray-800 flex flex-wrap items-center justify-between gap-2">
+        <p class="text-base md:text-lg font-bold text-gray-600 dark:text-gray-300">
+          目前餘額：<span class="font-extrabold" [class.text-red-600]="d.balance < 200" [class.text-primary]="d.balance >= 200">NT$ {{ d.balance }}</span>
+        </p>
+        @if (d.balance < 200) {
+          <span class="bg-red-50 dark:bg-red-900/20 text-red-600 text-xs md:text-sm font-bold px-3 py-1.5 rounded-lg">餘額偏低，請至櫃台加值</span>
+        }
+      </section>
+
+      <div class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 px-4 py-3 rounded-xl text-xs md:text-sm font-bold">
+        提示：若要異動訂餐，請於當日下午 {{ d.cutoff_hour }} 時 {{ pad2(d.cutoff_minute) }} 分前完成（老師鎖定後家長亦無法異動）。
+      </div>
+
+      <!-- 選取日期的訂餐 -->
+      <section class="space-y-2">
+        <h2 class="text-sm md:text-base font-extrabold text-gray-600 dark:text-gray-300 px-1">訂餐</h2>
+        @if (selectedDay(); as day) {
+          <div class="border-2 border-gray-300 dark:border-gray-600 rounded-2xl p-4 md:p-5 bg-white dark:bg-card-dark flex items-center justify-between gap-3"
+               [class.border-primary]="day.is_today">
+            <div class="min-w-0">
+              <p class="text-xs md:text-sm font-bold text-gray-500 dark:text-gray-400">
+                {{ dayLabel(day.date, day.weekday) }}
+                @if (day.is_today) {
+                  <span class="ml-1 bg-primary text-white text-[10px] px-1.5 py-0.5 rounded">今天</span>
+                }
+              </p>
+              <p class="font-extrabold text-sm md:text-base truncate">{{ day.item_name }} <span class="text-primary">${{ day.price }}</span></p>
+              <p class="text-[11px] md:text-xs text-gray-400 truncate">
+                <span [class.text-green-600]="day.status === 'ordered'"
+                      [class.text-red-500]="day.status === 'cancelled'"
+                      [class.font-bold]="day.status !== null">{{ statusLabel(day) }}</span>
+                @if (!day.editable) { · {{ blockedLabel(day) }} }
+                @if (day.note) { · {{ day.note }} }
+              </p>
+            </div>
+            <div class="shrink-0">
+              @if (day.editable) {
+                @if (day.status === 'ordered') {
+                  <button (click)="act(day, 'cancel')" [disabled]="saving()"
+                    class="bg-white dark:bg-gray-800 text-red-600 border border-red-300 dark:border-red-700 px-3 md:px-4 py-2 rounded-xl text-xs md:text-sm font-bold hover:bg-red-50 transition-colors disabled:opacity-50">
+                    取消
+                  </button>
+                } @else {
+                  <button (click)="act(day, 'order')" [disabled]="saving()"
+                    class="bg-primary text-white px-3 md:px-4 py-2 rounded-xl text-xs md:text-sm font-bold hover:bg-primary/90 transition-colors disabled:opacity-50">
+                    加訂
+                  </button>
+                }
+              } @else {
+                <span class="text-[11px] md:text-xs text-gray-400 font-bold">{{ day.status === 'ordered' ? '已訂餐' : '不可異動' }}</span>
+              }
+            </div>
+          </div>
+        } @else {
+          <div class="bg-white dark:bg-card-dark rounded-2xl p-8 border border-gray-100 dark:border-gray-800 text-center">
+            <span class="material-symbols-outlined text-4xl text-gray-300">restaurant</span>
+            <p class="text-xs md:text-sm text-gray-400 font-bold mt-2">此日期尚未安排品項</p>
+          </div>
+        }
+      </section>
+
+    }
+  </main>
+
+  <nav class="fixed bottom-0 left-0 right-0 bg-white/80 dark:bg-card-dark/80 backdrop-blur-xl border-t border-gray-100 dark:border-gray-800 px-4 md:px-6 py-3 md:py-4 flex justify-between items-center z-50">
+    <a routerLink="/student" class="flex flex-col items-center gap-1 text-gray-400">
+      <span class="material-symbols-outlined fill-1 text-xl md:text-2xl">home</span>
+      <span class="text-[10px] md:text-xs font-bold">首頁</span>
+    </a>
+    <a routerLink="/communication-book" class="flex flex-col items-center gap-1 text-gray-400">
+      <span class="material-symbols-outlined fill-1 text-xl md:text-2xl">menu_book</span>
+      <span class="text-[10px] md:text-xs font-bold">聯絡簿</span>
+    </a>
+    <!-- TODO(上線前移除): 測試白名單才顯示訂餐 -->
+    @if (isBetaTester()) {
+      <a routerLink="/meal-order" class="flex flex-col items-center gap-1 text-primary">
+        <span class="material-symbols-outlined fill-1 text-xl md:text-2xl">restaurant</span>
+        <span class="text-[10px] md:text-xs font-bold">訂餐</span>
+      </a>
+    }
+    <a routerLink="/edit-profile" class="flex flex-col items-center gap-1 text-gray-400">
+      <span class="material-symbols-outlined text-xl md:text-2xl">person</span>
+      <span class="text-[10px] md:text-xs font-bold">個人資料</span>
+    </a>
+  </nav>
+</div>

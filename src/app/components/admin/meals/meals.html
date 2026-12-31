@@ -1,0 +1,340 @@
+<div class="space-y-4 min-w-0 max-w-full">
+  <div class="flex items-center justify-between gap-3 flex-wrap">
+    <h2 class="text-2xl font-bold text-gray-900 dark:text-white">訂餐系統</h2>
+    <!-- 右上角 Sheet 切換（固定在頁首，不隨表格捲動） -->
+    <div class="ml-auto flex shrink-0 bg-white dark:bg-gray-800 rounded-lg p-1 border border-gray-200 dark:border-gray-700 shadow-sm">
+      <button (click)="setTab('orders')" [class.bg-primary]="tab() === 'orders'" [class.text-white]="tab() === 'orders'"
+        class="flex items-center gap-1 px-4 py-2 rounded-md text-sm font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+        <span class="material-symbols-outlined text-base">restaurant_menu</span>
+        學生訂餐
+      </button>
+      <button (click)="setTab('items')" [class.bg-primary]="tab() === 'items'" [class.text-white]="tab() === 'items'"
+        class="flex items-center gap-1 px-4 py-2 rounded-md text-sm font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+        <span class="material-symbols-outlined text-base">storefront</span>
+        商家管理
+      </button>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg text-sm">{{ error() }}</div>
+  }
+
+  @if (tab() === 'items') {
+    <!-- 商家管理 -->
+    <div class="flex items-center justify-between">
+      <p class="text-sm text-gray-500 dark:text-gray-400 font-bold">品項 {{ items().length }} / {{ maxItems }}</p>
+      <button (click)="openItemModal()" [disabled]="items().length >= maxItems"
+        class="bg-primary hover:bg-primary/90 text-white font-bold py-2 px-4 rounded-lg text-sm flex items-center gap-1 disabled:opacity-50">
+        <span class="material-symbols-outlined text-lg">add_circle</span>
+        新增品項
+      </button>
+    </div>
+    <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+      @if (itemsLoading()) {
+        <div class="text-center py-12"><span class="material-symbols-outlined text-4xl text-gray-300 animate-spin">refresh</span></div>
+      } @else {
+        <table class="w-full text-sm">
+          <thead class="bg-gray-50 dark:bg-gray-700/50">
+            <tr>
+              <th class="text-left px-4 py-3 font-bold text-gray-600 dark:text-gray-300">序號</th>
+              <th class="text-left px-4 py-3 font-bold text-gray-600 dark:text-gray-300">品項 / 店家</th>
+              <th class="text-right px-4 py-3 font-bold text-gray-600 dark:text-gray-300">金額</th>
+              <th class="text-left px-4 py-3 font-bold text-gray-600 dark:text-gray-300">備註</th>
+              <th class="text-right px-4 py-3 font-bold text-gray-600 dark:text-gray-300">管理</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+            @for (it of items(); track it.id; let i = $index) {
+              <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/30">
+                <td class="px-4 py-3 text-gray-500">{{ i + 1 }}</td>
+                <td class="px-4 py-3 font-medium">{{ it.name }}</td>
+                <td class="px-4 py-3 text-right font-bold">{{ it.price }}</td>
+                <td class="px-4 py-3 text-gray-500 max-w-[240px] truncate">{{ it.note || '-' }}</td>
+                <td class="px-4 py-3 text-right whitespace-nowrap">
+                  <button (click)="openItemModal(it)" class="text-primary hover:text-primary/80 text-xs font-bold mr-3">編輯</button>
+                  <button (click)="deleteItem(it)" class="text-red-500 hover:text-red-700 text-xs font-bold">刪除</button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="text-center py-8 text-gray-400">尚未建立品項</td></tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  } @else {
+    <!-- 學生訂餐 -->
+    <div class="flex items-center gap-3 flex-wrap">
+      <label class="text-sm font-bold text-gray-600 dark:text-gray-300">教室</label>
+      <select [ngModel]="branchId()" (ngModelChange)="branchId.set($event); loadGrid()"
+        class="px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm">
+        @for (b of branches(); track b.id) {
+          <option [ngValue]="b.id">{{ b.name }}</option>
+        }
+      </select>
+      <label class="text-sm font-bold text-gray-600 dark:text-gray-300">月份</label>
+      <input type="month" [ngModel]="monthStr()" (ngModelChange)="monthStr.set($event); loadGrid()"
+        class="px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm" />
+      <span class="text-xs text-gray-400">點格子切換：空白 → V（已訂）→ 取消 → 空白；老師可隨時修改。左右滑動看其他日期（一次約 7 天），左側姓名欄會凍結</span>
+    </div>
+    <div class="flex items-center gap-2 flex-wrap">
+      <label class="text-sm font-bold text-gray-600 dark:text-gray-300">家長異動截止時間</label>
+      <select [ngModel]="cutoffHour()" (ngModelChange)="saveCutoff($event, cutoffMinute())"
+        class="px-2 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm">
+        @for (h of cutoffHours; track h) {
+          <option [ngValue]="h">{{ h }} 時</option>
+        }
+      </select>
+      <span class="text-sm font-bold text-gray-500">:</span>
+      <select [ngModel]="cutoffMinute()" (ngModelChange)="saveCutoff(cutoffHour(), $event)"
+        class="px-2 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm">
+        @for (m of cutoffMinutes; track m) {
+          <option [ngValue]="m">{{ pad2(m) }} 分</option>
+        }
+      </select>
+      <span class="text-xs text-gray-400">家長於當日此時間前可加訂／取消（老師鎖定後亦無法異動）</span>
+    </div>
+
+    @if (gridLoading()) {
+      <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 text-center py-12">
+        <span class="material-symbols-outlined text-4xl text-gray-300 animate-spin">refresh</span>
+      </div>
+    } @else if (grid(); as g) {
+      <!-- 凍結窗格：上下（表頭 sticky）＋左右（前 5 欄 sticky），表格區自己捲動；每天欄寬固定，約露出 7 天 -->
+      <div #gridScroll class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-auto min-h-[320px] w-full"
+           style="max-height: calc(100vh - 260px)">
+        <table class="text-xs border-separate border-spacing-0 min-w-max">
+          <thead class="text-gray-600 dark:text-gray-300">
+            <tr>
+              <th class="sticky z-30 bg-gray-50 dark:bg-gray-700 px-2 text-left font-bold border-b border-r border-gray-200 dark:border-gray-700 whitespace-nowrap"
+                  style="top: 0; left: 0; height: 36px; width: 80px">
+                <div class="flex items-center justify-between gap-1">
+                  <span>姓名</span>
+                  <button (click)="openAddStudent()" title="加入學生"
+                    class="w-5 h-5 leading-none rounded bg-primary text-white text-base font-bold hover:bg-primary/90 flex items-center justify-center">+</button>
+                </div>
+              </th>
+              <th class="sticky z-30 bg-gray-50 dark:bg-gray-700 px-2 text-center font-bold border-b border-r border-gray-200 dark:border-gray-700"
+                  style="top: 0; left: 80px; height: 36px; width: 72px">訂餐時間</th>
+              <th class="sticky z-30 bg-gray-50 dark:bg-gray-700 px-2 text-right font-bold border-b border-r border-gray-200 dark:border-gray-700"
+                  style="top: 0; left: 152px; height: 36px; width: 72px">月初餘額</th>
+              <th class="sticky z-30 bg-gray-50 dark:bg-gray-700 px-2 text-right font-bold border-b border-r border-gray-200 dark:border-gray-700"
+                  style="top: 0; left: 224px; height: 36px; width: 76px">目前餘額</th>
+              <th class="sticky z-30 bg-gray-50 dark:bg-gray-700 px-2 text-center font-bold border-b border-r border-gray-200 dark:border-gray-700"
+                  style="top: 0; left: 300px; height: 36px; width: 72px">加值</th>
+              @for (d of g.days; track d.date) {
+                <th class="sticky z-20 bg-gray-50 dark:bg-gray-700 px-1 text-center font-bold border-b border-l border-gray-200 dark:border-gray-700"
+                    [style.background-color]="isToday(d.date) ? '#27889b' : null"
+                    [style.color]="isToday(d.date) ? '#ffffff' : null"
+                    style="top: 0; height: 36px; width: 96px; min-width: 96px">{{ dayLabel(d.date) }}</th>
+              }
+            </tr>
+            <tr>
+              <th class="sticky z-30 bg-gray-50 dark:bg-gray-700 px-2 text-right font-normal border-b border-r border-gray-200 dark:border-gray-700"
+                  style="top: 36px; left: 0; height: 28px" colspan="5">星期</th>
+              @for (d of g.days; track d.date) {
+                <th class="sticky z-20 bg-gray-50 dark:bg-gray-700 px-1 text-center font-normal border-b border-l border-gray-200 dark:border-gray-700"
+                    [style.background-color]="isToday(d.date) ? '#27889b' : null"
+                    [style.color]="isToday(d.date) ? '#ffffff' : null"
+                    style="top: 36px; height: 28px; width: 96px; min-width: 96px">週{{ weekdayLabel(d.weekday) }}</th>
+              }
+            </tr>
+            <tr>
+              <th class="sticky z-30 bg-gray-50 dark:bg-gray-700 px-2 text-right font-normal border-b border-r border-gray-200 dark:border-gray-700"
+                  style="top: 64px; left: 0; height: 44px" colspan="5">品項</th>
+              @for (d of g.days; track d.date) {
+                <th class="sticky z-20 bg-gray-50 dark:bg-gray-700 p-1 border-b border-l border-gray-200 dark:border-gray-700"
+                    style="top: 64px; height: 44px; width: 96px; min-width: 96px">
+                  <select [ngModel]="d.menu?.item_id ?? ''" (ngModelChange)="setMenu(d, $event)" [disabled]="saving()"
+                    class="w-full px-0.5 py-1 rounded border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 text-[11px]">
+                    <option value="">—</option>
+                    @for (it of items(); track it.id) {
+                      <option [ngValue]="it.id">{{ it.name }} ${{ it.price }}</option>
+                    }
+                  </select>
+                </th>
+              }
+            </tr>
+            <tr>
+              <th class="sticky z-30 bg-gray-50 dark:bg-gray-700 px-2 text-right font-normal border-b border-r border-gray-200 dark:border-gray-700"
+                  style="top: 108px; left: 0; height: 52px" colspan="5">金額 / 鎖定</th>
+              @for (d of g.days; track d.date) {
+                <th class="sticky z-20 bg-gray-50 dark:bg-gray-700 px-1 border-b border-l border-gray-200 dark:border-gray-700"
+                    style="top: 108px; height: 52px; width: 96px; min-width: 96px">
+                  @if (d.menu) {
+                    <div class="font-bold">{{ d.menu.price }}</div>
+                  } @else {
+                    <div class="text-gray-300">-</div>
+                  }
+                  <button (click)="toggleLock(d)" [disabled]="saving()" [title]="d.locked ? '點擊解鎖' : '點擊鎖定'"
+                    class="mt-0.5 p-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-600"
+                    [class.text-red-500]="d.locked" [class.text-gray-300]="!d.locked">
+                    <span class="material-symbols-outlined text-base">{{ d.locked ? 'lock' : 'lock_open' }}</span>
+                  </button>
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of g.students; track s.id) {
+              <tr>
+                <td class="sticky z-10 bg-white dark:bg-gray-800 px-2 font-bold border-b border-r border-gray-100 dark:border-gray-700 whitespace-nowrap overflow-hidden text-ellipsis" style="left: 0; height: 32px; width: 80px; max-width: 80px">{{ s.name }}</td>
+                <td class="sticky z-10 bg-white dark:bg-gray-800 px-2 text-center border-b border-r border-gray-100 dark:border-gray-700" style="left: 80px; height: 32px; width: 72px">{{ s.order_weekdays || '-' }}</td>
+                <td class="sticky z-10 bg-white dark:bg-gray-800 px-2 text-right border-b border-r border-gray-100 dark:border-gray-700" style="left: 152px; height: 32px; width: 72px">{{ s.month_start_balance }}</td>
+                <td class="sticky z-10 bg-white dark:bg-gray-800 px-2 text-right font-bold border-b border-r border-gray-100 dark:border-gray-700" style="left: 224px; height: 32px; width: 76px"
+                    [class.text-red-600]="s.current_balance < 200">{{ s.current_balance }}</td>
+                <td class="sticky z-10 bg-white dark:bg-gray-800 px-2 text-center border-b border-r border-gray-100 dark:border-gray-700" style="left: 300px; height: 32px; width: 72px">
+                  <div class="text-[11px] text-gray-500 leading-tight">{{ s.topup_this_month || 0 }}</div>
+                  <button (click)="openTopup(s)" class="text-primary text-[11px] font-bold hover:underline leading-tight">加值</button>
+                </td>
+                @for (d of g.days; track d.date) {
+                  <td class="p-0 border-b border-l border-gray-100 dark:border-gray-700 text-center" style="height: 32px">
+                    <button (click)="cycleCell(s, d)" [disabled]="!d.menu || saving()" [title]="d.locked ? '已鎖定（老師仍可修改）' : ''"
+                      class="w-full h-8 hover:bg-primary/10 disabled:cursor-default transition-colors">
+                      @if (cellStatus(s, d) === 'ordered') {
+                        <span class="text-green-600 font-extrabold">V</span>
+                      } @else if (cellStatus(s, d) === 'cancelled') {
+                        <span class="text-red-500 text-[10px] font-bold">取消</span>
+                      }
+                    </button>
+                  </td>
+                }
+              </tr>
+            } @empty {
+              <tr>
+                <td [attr.colspan]="g.days.length + 5" class="text-center py-8 text-gray-400">
+                  尚未加入學生，請點姓名欄右上角的 + 加入
+                </td>
+              </tr>
+            }
+          </tbody>
+          <tfoot class="bg-gray-50 dark:bg-gray-700/50 font-bold">
+            <tr>
+              <td class="sticky z-10 bg-gray-50 dark:bg-gray-700 px-2 py-1.5 text-right border-t border-r border-gray-200 dark:border-gray-700" style="left: 0" colspan="5">當天金額</td>
+              @for (d of g.days; track d.date) {
+                <td class="px-1 py-1.5 text-center border-t border-l border-gray-200 dark:border-gray-700">{{ dayAmount(d.date) }}</td>
+              }
+            </tr>
+            <tr>
+              <td class="sticky z-10 bg-gray-50 dark:bg-gray-700 px-2 py-1.5 text-right border-t border-r border-gray-200 dark:border-gray-700" style="left: 0" colspan="5">便當個數</td>
+              @for (d of g.days; track d.date) {
+                <td class="px-1 py-1.5 text-center border-t border-l border-gray-200 dark:border-gray-700">{{ dayCount(d.date) }}</td>
+              }
+            </tr>
+            <tr>
+              <td class="sticky z-10 bg-gray-50 dark:bg-gray-700 px-2 py-1.5 text-right border-t border-r border-gray-200 dark:border-gray-700 whitespace-nowrap" style="left: 0" colspan="5">當天餐費餘額（尚未扣款）</td>
+              @for (d of g.days; track d.date) {
+                <td class="px-1 py-1.5 text-center border-t border-l border-gray-200 dark:border-gray-700">{{ d.meal_balance }}</td>
+              }
+            </tr>
+            <tr>
+              <td class="sticky z-10 bg-gray-50 dark:bg-gray-700 px-2 py-1.5 text-right border-t border-r border-gray-200 dark:border-gray-700" style="left: 0" colspan="5">小計</td>
+              @for (d of g.days; track d.date) {
+                <td class="px-1 py-1.5 text-center border-t border-l border-gray-200 dark:border-gray-700"
+                    [class.text-red-600]="d.subtotal < 0">{{ d.subtotal }}</td>
+              }
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    } @else {
+      <p class="text-center text-sm text-gray-400 py-10">請選擇教室與月份</p>
+    }
+  }
+</div>
+
+<!-- 加入學生 modal（打字帶出相似名字 → 選取 → 確認加入） -->
+@if (rosterOpen()) {
+  <div class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" (click)="rosterOpen.set(false)">
+    <div class="bg-white dark:bg-gray-800 rounded-xl p-6 w-full max-w-md shadow-xl" (click)="$event.stopPropagation()">
+      <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-1">加入學生</h3>
+      <p class="text-xs text-gray-500 mb-3">輸入姓名會自動帶出在籍相似的學生</p>
+      <input [ngModel]="rosterQuery" (ngModelChange)="onRosterQueryChange($event)" maxlength="50" autofocus
+        placeholder="輸入學生姓名..."
+        class="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm" />
+      <div class="mt-3 max-h-60 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-lg">
+        @if (rosterLoading()) {
+          <div class="text-center py-6 text-gray-400 text-sm">搜尋中...</div>
+        } @else {
+          @for (c of rosterResults(); track c.id) {
+            <button (click)="selectCandidate(c)" [disabled]="c.in_roster"
+              class="w-full flex items-center justify-between px-3 py-2 text-sm text-left hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-default"
+              [class.bg-primary/10]="rosterSelected()?.id === c.id"
+              [class.font-bold]="rosterSelected()?.id === c.id">
+              <span>{{ c.name }} <span class="text-xs text-gray-400 font-normal">{{ c.grade }}</span></span>
+              @if (c.in_roster) {
+                <span class="text-xs text-gray-400">已加入</span>
+              } @else if (rosterSelected()?.id === c.id) {
+                <span class="material-symbols-outlined text-primary text-base">check_circle</span>
+              }
+            </button>
+          } @empty {
+            <div class="text-center py-6 text-gray-400 text-sm">查無相似學生</div>
+          }
+        }
+      </div>
+      <div class="flex justify-end gap-2 mt-5">
+        <button (click)="rosterOpen.set(false)" class="px-4 py-2 rounded-lg text-sm font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700">取消</button>
+        <button (click)="confirmAddStudent()" [disabled]="!rosterSelected() || saving()"
+          class="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-lg text-sm font-bold disabled:opacity-50">確認加入</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- 商家品項 modal -->
+@if (itemModalOpen()) {
+  <div class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" (click)="itemModalOpen.set(false)">
+    <div class="bg-white dark:bg-gray-800 rounded-xl p-6 w-full max-w-md shadow-xl" (click)="$event.stopPropagation()">
+      <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">{{ itemEditId() != null ? '編輯品項' : '新增品項' }}</h3>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-gray-500 mb-1">品項 / 店家名稱 *</label>
+          <input [(ngModel)]="itemForm.name" maxlength="100" placeholder="例如：池上"
+            class="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-500 mb-1">金額 *</label>
+          <input type="number" min="0" [(ngModel)]="itemForm.price" placeholder="例如：105"
+            class="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-500 mb-1">備註</label>
+          <input [(ngModel)]="itemForm.note" maxlength="200" placeholder="選填"
+            class="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-5">
+        <button (click)="itemModalOpen.set(false)" class="px-4 py-2 rounded-lg text-sm font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700">取消</button>
+        <button (click)="saveItem()" [disabled]="saving()" class="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-lg text-sm font-bold disabled:opacity-50">儲存</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- 加值 modal -->
+@if (topupOpen()) {
+  <div class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" (click)="topupOpen.set(false)">
+    <div class="bg-white dark:bg-gray-800 rounded-xl p-6 w-full max-w-md shadow-xl" (click)="$event.stopPropagation()">
+      <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-1">加值</h3>
+      <p class="text-xs text-gray-500 mb-4">{{ topupStudent()?.name }}・目前餘額 {{ topupStudent()?.current_balance }}</p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-gray-500 mb-1">加值金額 *</label>
+          <input type="number" min="1" [(ngModel)]="topupForm.amount" placeholder="例如：1000"
+            class="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-500 mb-1">備註</label>
+          <input [(ngModel)]="topupForm.note" maxlength="200" placeholder="選填，例如：家長現金"
+            class="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-5">
+        <button (click)="topupOpen.set(false)" class="px-4 py-2 rounded-lg text-sm font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700">取消</button>
+        <button (click)="saveTopup()" [disabled]="saving()" class="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-lg text-sm font-bold disabled:opacity-50">確認加值</button>
+      </div>
+    </div>
+  </div>
+}

@@ -49,6 +49,13 @@
         <span class="material-symbols-outlined fill-1 text-xl md:text-2xl">menu_book</span>
         <span class="text-[10px] md:text-xs font-bold">聯絡簿</span>
       </a>
+      <!-- TODO(上線前移除): 測試白名單才顯示訂餐 -->
+      @if (isBetaTester()) {
+        <a routerLink="/meal-order" class="flex flex-col items-center gap-1 text-gray-400">
+          <span class="material-symbols-outlined text-xl md:text-2xl">restaurant</span>
+          <span class="text-[10px] md:text-xs font-bold">訂餐</span>
+        </a>
+      }
       <a routerLink="/edit-profile" class="flex flex-col items-center gap-1 text-primary">
         <span class="material-symbols-outlined text-xl md:text-2xl">person</span>
         <span class="text-[10px] md:text-xs font-bold">個人資料</span>
@@ -445,6 +452,13 @@
         <span class="material-symbols-outlined fill-1 text-xl md:text-2xl">menu_book</span>
         <span class="text-[10px] md:text-xs font-bold">聯絡簿</span>
       </a>
+      <!-- TODO(上線前移除): 測試白名單才顯示訂餐 -->
+      @if (isBetaTester()) {
+        <a routerLink="/meal-order" class="flex flex-col items-center gap-1 text-gray-400">
+          <span class="material-symbols-outlined text-xl md:text-2xl">restaurant</span>
+          <span class="text-[10px] md:text-xs font-bold">訂餐</span>
+        </a>
+      }
       <a routerLink="/edit-profile" class="flex flex-col items-center gap-1 text-primary">
         <span class="material-symbols-outlined text-xl md:text-2xl">person</span>
         <span class="text-[10px] md:text-xs font-bold">個人資料</span>

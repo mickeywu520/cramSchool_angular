@@ -10,6 +10,7 @@ import { EditProfile } from './components/edit-profile/edit-profile';
 import { CommunicationBook } from './components/communication-book/communication-book';
 import { CourseDetails } from './components/course-details/course-details';
 import { LeaveMakeup } from './components/leave-makeup/leave-makeup';
+import { MealOrder } from './components/meal-order/meal-order';
 import { AdminLayout } from './components/admin/layout/layout';
 import { AdminBanners } from './components/admin/banners/banners';
 import { AdminAboutCards } from './components/admin/about-cards/about-cards';
@@ -27,6 +28,7 @@ import { AdminMakeupRooms } from './components/admin/makeup-rooms/makeup-rooms';
 import { AuthGuard } from './guards/auth.guard';
 import { AdminOnlyGuard } from './guards/admin-only.guard';
 import { StudentAuthGuard } from './guards/student-auth.guard';
+import { BetaTesterGuard } from './guards/beta-tester.guard';
 
 export const routes: Routes = [
   { path: '', component: Home },
@@ -39,7 +41,9 @@ export const routes: Routes = [
   { path: 'edit-profile', component: EditProfile, canActivate: [StudentAuthGuard] },
   { path: 'communication-book', component: CommunicationBook, canActivate: [StudentAuthGuard] },
   { path: 'course-details', component: CourseDetails },
-  { path: 'leave-makeup', component: LeaveMakeup, canActivate: [StudentAuthGuard] },
+  // TODO(上線前移除): 測試白名單 BetaTesterGuard（請假補課、訂餐）
+  { path: 'leave-makeup', component: LeaveMakeup, canActivate: [StudentAuthGuard, BetaTesterGuard] },
+  { path: 'meal-order', component: MealOrder, canActivate: [StudentAuthGuard, BetaTesterGuard] },
   { path: 'order', redirectTo: '/student' },
   {
     path: 'admin',
@@ -61,6 +65,7 @@ export const routes: Routes = [
       { path: 'communication', component: AdminCommunication },
       { path: 'leaves', component: AdminLeaves },
       { path: 'attendance', loadComponent: () => import('./components/admin/attendance/attendance').then((m) => m.AdminAttendance) },
+      { path: 'meals', loadComponent: () => import('./components/admin/meals/meals').then((m) => m.AdminMeals) },
     ],
   },
   { path: '**', redirectTo: '' }

@@ -19,7 +19,7 @@ export class App implements OnDestroy {
   renewPrompt = signal(false);
   /** 部署新版後，已開著的分頁顯示更新提示（12/17） */
   updateAvailable = signal(false);
-  /** 家長登入後頁面左上角顯示版本（/student、/communication-book、/edit-profile） */
+  /** 家長登入後頁面左上角顯示版本（/student、/communication-book、/edit-profile、/meal-order） */
   appVersion = environment.version;
   showStudentVersion = signal(false);
   private finalDismissed = false;
@@ -53,7 +53,7 @@ export class App implements OnDestroy {
 
   private isStudentPage(url: string): boolean {
     const path = url.split(/[?#]/)[0];
-    return ['/student', '/communication-book', '/edit-profile'].includes(path);
+    return ['/student', '/communication-book', '/edit-profile', '/meal-order'].includes(path);
   }
 
   private onVisibility = () => {

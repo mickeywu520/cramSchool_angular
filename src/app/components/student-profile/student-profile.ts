@@ -8,6 +8,7 @@ import { StudentContextService } from '../../services/student-context.service';
 import { StudentSwitcher } from '../student-switcher/student-switcher';
 import { lastValueFrom } from 'rxjs';
 import { formatTaipeiDate, todayTaipei } from '../../utils/date';
+import { isBetaTester } from '../../utils/beta-tester';
 import Chart from 'chart.js/auto';
 
 interface StudentData {
@@ -135,6 +136,11 @@ export class StudentProfile implements OnInit, AfterViewInit, OnDestroy {
     private router: Router,
     private el: ElementRef,
   ) {}
+
+  // TODO(上線前移除): 測試白名單，控制導覽列「請假補課 / 訂餐」是否顯示
+  isBetaTester(): boolean {
+    return isBetaTester(this.auth.currentUser());
+  }
 
   ngOnInit() {
     this.init();

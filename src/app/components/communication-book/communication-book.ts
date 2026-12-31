@@ -8,6 +8,7 @@ import { StudentContextService } from '../../services/student-context.service';
 import { StudentSwitcher } from '../student-switcher/student-switcher';
 import { lastValueFrom } from 'rxjs';
 import { formatTaipeiDateTime, todayTaipei } from '../../utils/date';
+import { isBetaTester } from '../../utils/beta-tester';
 
 interface StudentInfo {
   id: number;
@@ -264,6 +265,10 @@ export class CommunicationBook implements OnInit, OnDestroy {
   logout() {
     this.auth.logout();
     this.router.navigate(['/']);
+  }
+
+  isBetaTester(): boolean {
+    return isBetaTester(this.auth.currentUser());
   }
 
   private avatarColors = [
