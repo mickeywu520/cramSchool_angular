@@ -172,6 +172,10 @@ export class AdminCommunication implements OnInit, OnDestroy {
   homeworkWorkbookOptions = ['完成', '未完成', '無計算過程', '未帶', '請假'];
   vocabOptions = ['優異', '普通', '待加強', '請假'];
   draftTimer: any = null;
+  /** 是否啟用每 5 分鐘自動暫存（預設關閉，由使用者勾選） */
+  autoSaveEnabled = signal(false);
+  /** 暫存提示文字（手動暫存／自動暫存狀態） */
+  draftHint = signal('');
 
   saving = signal(false);
   loading = signal(false);
@@ -311,10 +315,12 @@ export class AdminCommunication implements OnInit, OnDestroy {
     this.punchGenerated.set(false);
     this.isPublished.set(false);
     this.error.set('');
+    this.autoSaveEnabled.set(false);
+    this.draftHint.set('');
+    this.stopDraftTimer();
 
     await this.tryLoadExistingSession();
     this.viewMode.set('editor');
-    this.startDraftTimer();
   }
 
   private resetClassFields() {
@@ -537,6 +543,8 @@ export class AdminCommunication implements OnInit, OnDestroy {
 
   goBack() {
     this.stopDraftTimer();
+    this.autoSaveEnabled.set(false);
+    this.draftHint.set('');
     this.viewMode.set('list');
     this.selectedCourse.set(null);
     this.sessionId = null;
@@ -800,6 +808,17 @@ export class AdminCommunication implements OnInit, OnDestroy {
     }
   }
 
+  toggleAutoSave() {
+    this.autoSaveEnabled.update(v => !v);
+    if (this.autoSaveEnabled()) {
+      this.startDraftTimer();
+      this.draftHint.set('自動暫存每 5 分鐘');
+    } else {
+      this.stopDraftTimer();
+      this.draftHint.set('');
+    }
+  }
+
   startDraftTimer() {
     this.stopDraftTimer();
     this.draftTimer = setInterval(() => {
@@ -816,11 +835,23 @@ export class AdminCommunication implements OnInit, OnDestroy {
     }
   }
 
-  async saveDraft() {
+  async manualSaveDraft() {
     if (!this.selectedCourse() || this.saving()) return;
-    if (this.dateWarning()) return; // 非排課日不自動暫存，避免建立無效紀錄
+    if (this.dateWarning()) {
+      this.error.set(this.dateWarning());
+      return;
+    }
+    this.error.set('');
+    if (await this.saveDraft()) {
+      this.draftHint.set('已暫存聯絡簿');
+    }
+  }
+
+  async saveDraft(): Promise<boolean> {
+    if (!this.selectedCourse() || this.saving()) return false;
+    if (this.dateWarning()) return false; // 非排課日不暫存，避免建立無效紀錄
     // 沒有任何改動就不寫：單純切換日期查看時，不該建立/覆寫聯絡簿
-    if (this.snapshot() === this.draftBaseline) return;
+    if (this.snapshot() === this.draftBaseline) return true;
     const payload = { ...this.buildPayload(), publish: false };
     this.saving.set(true);
     try {
@@ -833,8 +864,11 @@ export class AdminCommunication implements OnInit, OnDestroy {
         this.noRecordWarning.set('');
       }
       this.draftBaseline = this.snapshot();
-    } catch {
-      // silent
+      return true;
+    } catch (err: any) {
+      if (this.autoSaveEnabled()) return false; // 自動暫存失敗維持 silent
+      this.error.set(apiErrorMessage(err, '暫存失敗，請稍後再試'));
+      return false;
     } finally {
       this.saving.set(false);
     }

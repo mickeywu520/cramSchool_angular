@@ -403,14 +403,24 @@
               刪除此記錄
             </button>
           }
+          <label class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 cursor-pointer mt-2">
+            <input type="checkbox" [checked]="autoSaveEnabled()" (change)="toggleAutoSave()"
+              class="rounded border-gray-300 text-primary focus:ring-primary">
+            每5分鐘自動暫存
+          </label>
         </div>
         <div class="flex items-center gap-2">
-          @if (sessionId) {
-            <span class="text-xs text-gray-400">自動暫存每 5 分鐘</span>
+          @if (draftHint()) {
+            <span class="text-xs text-gray-400">{{ draftHint() }}</span>
           }
           <button (click)="goBack()" type="button"
             class="px-5 py-2.5 rounded-lg text-sm font-bold text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
             取消
+          </button>
+          <button (click)="manualSaveDraft()" [disabled]="saving() || !!dateWarning()" [title]="dateWarning()"
+            class="px-5 py-2.5 rounded-lg text-sm font-bold text-primary border border-primary hover:bg-primary/5 disabled:opacity-50 transition-all flex items-center gap-2">
+            <span class="material-symbols-outlined text-lg">save</span>
+            暫存聯絡簿
           </button>
           <button (click)="save()" [disabled]="saving() || !!dateWarning()" [title]="dateWarning()"
             class="px-6 py-2.5 rounded-lg text-sm font-bold text-white bg-primary hover:bg-primary/90 disabled:opacity-50 transition-all flex items-center gap-2">
